@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Indicador de cicle BTC</title>
+<meta name="description" content="Indicador de compra i venda de bitcoin basat en el cicle dels halvings i en la mitjana de 200 setmanes, amb preu en temps real, backtest des de 2012 i projecció del pròxim pic.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Outfit:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1726);--panel:light-dark(#f4f7fb,#112236);--ink:light-dark(#10223a,#e8eef6);--muted:light-dark(#53627a,#9fb0c6);--line:light-dark(#dde4ee,#22374f);--btc:#f7931a;--buy:light-dark(#15803d,#4ade80);--sell:light-dark(#c62828,#f87171);--warn:light-dark(#b45309,#fbbf24);--sky:#4fb3e8}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Outfit,Inter,sans-serif;line-height:1.1;margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+.num{font-variant-numeric:tabular-nums}
+.s-buy{color:var(--buy)}.s-sell{color:var(--sell)}.s-warn{color:var(--warn)}
+.scroll{overflow-x:auto}
+a{color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.hero{background:var(--sky);color:#0b1726;padding:28px 0 32px}
+.hero .top{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;align-items:baseline}
+.hero h1{font-size:clamp(30px,5vw,48px);font-weight:700}
+.hero .live{font-size:14px;display:flex;align-items:center;gap:8px}
+.hero .dot{width:10px;height:10px;border-radius:50%;background:#0b1726;opacity:.35}
+.hero .dot.on{background:#15803d;opacity:1}
+.hero .verdict{margin-top:18px;display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:20px;align-items:end}
+.hero .sig{font-family:Outfit,sans-serif;font-weight:700;font-size:clamp(44px,9vw,96px);line-height:.95;color:#0b1726}
+.hero .sig-box{background:#fff;border-radius:14px;padding:18px 22px;box-shadow:0 6px 24px rgba(11,23,38,.12)}
+.hero .sig-box .lab{font-size:14px;color:#53627a}
+.hero .sig-box.buy .sig{color:#15803d}.hero .sig-box.sell .sig{color:#c62828}.hero .sig-box.warn .sig{color:#b45309}
+.hero .what{font-size:18px;margin:10px 0 0;color:#10223a;max-width:60ch}
+.hero .price{font-family:Outfit,sans-serif;font-size:clamp(36px,6vw,60px);font-weight:600}
+.hero .price small{display:block;font-family:Inter,sans-serif;font-size:14px;font-weight:400}
+@media(max-width:760px){.hero .verdict{grid-template-columns:1fr}}
+</style>
+<header class="hero">
+  <div class="wrap">
+    <div class="top">
+      <h1>Indicador de cicle BTC</h1>
+      <div class="live"><span class="dot" id="dot"></span><span id="status">Carregant preus en temps real…</span></div>
+    </div>
+    <div class="verdict">
+      <div class="sig-box" id="sigbox">
+        <div class="lab">Senyal d'aquesta setmana</div>
+        <div class="sig" id="sig">…</div>
+        <p class="what" id="what"></p>
+      </div>
+      <div>
+        <div class="price num"><span id="price">—</span><small>Preu de bitcoin ara (<span id="src">—</span>)</small></div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<style>
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:1px;background:var(--line);border-bottom:1px solid var(--line)}
+.kpi{background:var(--bg);padding:18px 20px}
+.kpi .l{font-size:13px;color:var(--muted)}
+.kpi .v{font-family:Outfit,sans-serif;font-size:30px;font-weight:600;margin-top:2px}
+.kpi .n{font-size:13px;color:var(--muted)}
+</style>
+<section class="kpis num" id="xifres">
+  <div class="kpi"><div class="l">Preu ÷ mitjana de 200 setmanes</div><div class="v" id="k-m">—</div><div class="n">Mitjana: <span id="k-ma">—</span></div></div>
+  <div class="kpi"><div class="l">Caiguda des del màxim del cicle</div><div class="v" id="k-dd">—</div><div class="n">Màxim: <span id="k-pk">—</span></div></div>
+  <div class="kpi"><div class="l">Rellotge del cicle (0 fons · 100 pic)</div><div class="v" id="k-clk">—</div><div class="n">Mayer (preu ÷ 200 dies): <span id="k-mayer">—</span></div></div>
+  <div class="kpi"><div class="l">Pròxim halving (estimat)</div><div class="v" id="k-hv">—</div><div class="n" id="k-hvn">—</div></div>
+  <div class="kpi"><div class="l">Finestra de compra</div><div class="v" style="font-size:20px" id="k-buy">—</div><div class="n">Fons esperat ± 120 dies</div></div>
+  <div class="kpi"><div class="l">Pròxima finestra de venda</div><div class="v" style="font-size:20px" id="k-sell">—</div><div class="n">Pic esperat ± 45 dies</div></div>
+</section>
+
+<style>
+.sec{padding:40px 0;border-bottom:1px solid var(--line)}
+.sec h2{font-size:clamp(24px,3.4vw,34px);font-weight:600;margin-bottom:8px}
+.sec .sub{color:var(--muted);max-width:75ch;margin:0 0 18px}
+.tools{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:10px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{font:inherit;font-size:15px;background:transparent;color:var(--ink);border:0;padding:10px 14px;min-height:44px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.seg button:focus-visible{outline:3px solid var(--btc);outline-offset:-3px}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--muted)}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.chart{position:relative;min-height:420px}
+.chart svg{display:block;width:100%}
+.chart text{fill:var(--muted);font-size:12px;font-family:Inter,sans-serif}
+.chart .grid line{stroke:var(--line)}
+.chart .domain,.chart .tick line{stroke:var(--line)}
+.tip{position:absolute;pointer-events:none;background:var(--bg);border:1px solid var(--line);box-shadow:0 6px 20px rgba(0,0,0,.15);border-radius:10px;padding:8px 10px;font-size:13px;line-height:1.45;white-space:nowrap}
+.tip[hidden]{display:none}
+</style>
+<section class="sec" id="grafic">
+  <div class="wrap">
+    <h2>El preu i els senyals, setmana a setmana</h2>
+    <p class="sub">Escala logarítmica. Cada banda de color és una setmana en què l'indicador donava aquell senyal. Més enllà de hui es veuen les finestres que venen i el rang projectat del pròxim pic.</p>
+    <div class="tools">
+      <div class="seg" role="group" aria-label="Període del gràfic">
+        <button type="button" data-range="tot" aria-pressed="false">Des de 2012</button>
+        <button type="button" data-range="2018" aria-pressed="false">Des de 2018</button>
+        <button type="button" data-range="futur" aria-pressed="true">2022–2030</button>
+      </div>
+      <div class="legend"><span><i style="background:var(--buy)"></i>Compra</span><span><i style="background:var(--sell)"></i>Venda</span><span><i style="background:var(--warn)"></i>Alerta / espera</span><span><i style="background:var(--btc)"></i>Preu</span><span><i style="background:var(--muted)"></i>Mitjana 200 setmanes</span></div>
+    </div>
+    <div class="chart" id="chart"></div>
+  </div>
+</section>
+
+<style>
+.rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:18px}
+.rule{border-left:5px solid var(--line);padding:4px 0 4px 14px}
+.rule h3{font-size:20px;font-weight:600}
+.rule p{margin:6px 0 0}
+.rule.b{border-color:var(--buy)}.rule.s{border-color:var(--sell)}.rule.w{border-color:var(--warn)}
+</style>
+<section class="sec" id="regles">
+  <div class="wrap">
+    <h2>Com funciona: un rellotge i un termòmetre</h2>
+    <p class="sub">El rellotge són els halvings: els cicles han fet el pic uns 530 dies després del halving i el fons uns 520 dies abans del següent. El termòmetre és el preu dividit per la mitjana de 200 setmanes. L'indicador només actua quan coincideixen, i sempre en trams setmanals, perquè ningú encerta el dia exacte.</p>
+    <div class="rules">
+      <div class="rule b"><h3 class="s-buy">Compra forta</h3><p>Dins de la finestra de compra amb el preu igual o per davall de la mitjana de 200 setmanes; o, en qualsevol moment, per davall de 0,8 vegades. Compra cada setmana, i més com més barat estiga.</p></div>
+      <div class="rule b"><h3 class="s-buy">Compra</h3><p>Dins de la finestra de compra amb el preu fins a 1,3 vegades la mitjana. Trams setmanals més xicotets.</p></div>
+      <div class="rule w"><h3 class="s-warn">Espera</h3><p>És la finestra de compra però el preu encara està car (més d'1,3 vegades la mitjana). Paciència.</p></div>
+      <div class="rule"><h3>Mantenir</h3><p>Fora de les finestres. No cal fer res.</p></div>
+      <div class="rule w"><h3 class="s-warn">Alerta de venda</h3><p>Falten menys de 120 dies per a la finestra de venda. Prepara el pla de venda.</p></div>
+      <div class="rule s"><h3 class="s-sell">Venda</h3><p>Dins de la finestra del pic esperat i amb el preu a 1,5 vegades la mitjana o més, que confirma que hi ha hagut mercat alcista. Ven en 13 trams setmanals iguals. Si el preu no confirma, no ven.</p></div>
+    </div>
+  </div>
+</section>
+
+<style>
+table{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}
+th,td{text-align:right;padding:9px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--muted);font-weight:500;font-size:13px;white-space:normal;vertical-align:bottom}
+td.t{text-align:left;white-space:normal;min-width:240px}
+tr.hl td{font-weight:600}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:32px}
+.cols h3{font-size:20px;font-weight:600;margin-bottom:10px}
+.note{font-size:13px;color:var(--muted);margin-top:8px}
+</style>
+<section class="sec" id="backtest">
+  <div class="wrap">
+    <h2>Funciona? Backtest des de 2012</h2>
+    <p class="sub">Simulació partint d'1 dòlar en bitcoin el juny de 2012 i seguint els senyals cada setmana. La columna "fora de mostra" calcula cada finestra només amb els cicles que ja s'havien vist, com s'hauria fet en el moment: és la prova honesta.</p>
+    <div class="cols">
+      <div>
+        <h3>Contra els indicadors clàssics</h3>
+        <div class="scroll"><table><thead><tr><th>Mètode</th><th>Des de 2012</th><th>Des de 2019, fora de mostra</th><th>Nota</th></tr></thead><tbody id="t-cmp"></tbody></table></div>
+        <p class="note">Vegades el resultat de comprar i mantenir.</p>
+      </div>
+      <div>
+        <h3>On ven i on compra, cicle a cicle</h3>
+        <div class="scroll"><table><thead><tr><th>Cicle</th><th>Venda mitjana</th><th>% del pic</th><th>Compra mitjana</th><th>× fons</th><th>% del pic, fora de mostra</th></tr></thead><tbody id="t-bt"></tbody></table></div>
+        <p class="note">* Fons de 2025 provisional en la data de l'estudi (16/12/2026).</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+.bars{display:grid;gap:10px}
+.bar{display:grid;grid-template-columns:4em minmax(0,1fr) 5.5em;gap:10px;align-items:center}
+.bar .tr{height:18px;background:var(--panel);border-radius:4px;overflow:hidden}
+.bar .f{display:block;height:100%;border-radius:4px}
+.bar .v{text-align:right;font-variant-numeric:tabular-nums}
+</style>
+<section class="sec" id="cicles">
+  <div class="wrap">
+    <h2>Cada pic arriba a l'hora, però puja menys</h2>
+    <p class="sub">El temps entre halving i pic, i entre fons i pic, s'ha repetit amb molta regularitat. La pujada i la caiguda es fan més xicotetes cada cicle: per això els indicadors amb llindars fixos deixen de funcionar i aquest es basa en el temps. La fila de 2025 s'actualitza amb el preu real.</p>
+    <div class="cols">
+      <div><h3>Caiguda del pic al fons</h3><div class="bars" id="b-dd"></div></div>
+      <div><h3>Pujada des del fons anterior fins al pic</h3><div class="bars" id="b-up"></div></div>
+    </div>
+    <div class="scroll" style="margin-top:28px"><table><thead><tr><th>Cicle</th><th>Pic</th><th>Data</th><th>Dies halving → pic</th><th>Fons</th><th>Data</th><th>Dies pic → fons</th><th>Dies fons → pic</th><th>Caiguda</th><th>× des del fons</th><th>× pic anterior</th></tr></thead><tbody id="t-cyc"></tbody></table></div>
+  </div>
+</section>
+
+<section class="sec" id="projeccio">
+  <div class="wrap">
+    <h2>Projecció del pròxim pic</h2>
+    <p class="sub">Si el patró es manté, el pic arribaria dins de la finestra de venda del <b id="p-win">—</b>. El preu s'estima extrapolant com s'han reduït, cicle a cicle, la pujada des del fons i la pujada respecte del pic anterior.</p>
+    <div class="scroll"><table><thead><tr><th>Escenari</th><th>Fons d'aquest cicle</th><th>Pic projectat</th><th>Com s'obté</th></tr></thead><tbody id="t-proj"></tbody></table></div>
+  </div>
+</section>
+
+<section class="sec" id="metode">
+  <div class="wrap">
+    <h2>Com s'ha arribat a aquest indicador</h2>
+    <p class="sub">Set versions provades contra les dades. Es queda la que guanya fora de mostra i no es trenca quan es mouen els paràmetres.</p>
+    <div class="scroll"><table><thead><tr><th>Versió</th><th>Idea</th><th>Què va passar</th><th>Veredicte</th></tr></thead><tbody id="t-it"></tbody></table></div>
+    <h3 style="font-size:20px;margin:28px 0 8px">Límits que cal tindre presents</h3>
+    <ul style="max-width:75ch">
+      <li>Només hi ha quatre cicles complets. Que el patró de temps s'haja repetit no garanteix que es repetisca. Si el cicle de quatre anys es trenca, la venda per calendari falla; la condició de preu a 1,5 vegades la mitjana evita vendre si no hi ha hagut mercat alcista.</li>
+      <li>El cicle de 2013 va fer el pic molt abans (uns 370 dies després del halving), i ací l'indicador hauria venut tard.</li>
+      <li>El mercat baixista actual ja dura més que els dos anteriors i el fons pot no estar fet. Per això la compra es fa en trams.</li>
+      <li>Les dates de les finestres futures depenen del halving, que es calcula en directe amb l'altura de bloc.</li>
+    </ul>
+    <p><b>Això no és assessorament financer.</b> És una eina d'anàlisi basada en dades passades; cadascú és responsable de les seues decisions.</p>
+  </div>
+</section>
+
+<style>
+footer{padding:28px 0 40px;font-size:14px;color:var(--muted)}
+</style>
+<footer>
+  <div class="wrap">
+    <p>Preu en temps real: Binance (BTC/USDT), amb Coinbase i CoinGecko de reserva. Historial: Coin Metrics i CoinGecko. Altura de bloc: mempool.space. El preu s'actualitza cada minut; el senyal es calcula amb el tancament setmanal (diumenge, UTC).</p>
+    <p id="upd">—</p>
+  </div>
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
+<script src="indicador.js"></script>
+<script>
+{
+const CMP=[["ICC (aquest indicador)",40.0,4.18,"Finestres calculades només amb cicles anteriors"],["Pi Cycle Top + compra sota MA200s",11.54,2.75,"No va donar venda en 2025"],["MA 200 setmanes fixa (1,2 / 4)",0.13,1.62,"No ven en 2025"],["Mayer Multiple (0,8 / 2,4)",0.18,0.96,"Ven massa prompte"],["2-Year MA Multiplier (x1 / x5)",0.19,1.0,"No ven des de 2017"],["Comprar i mantenir",1.0,1.0,"Referència"]];
+const BT=[["2013",504,44,230,1.31,52],["2017",12500,64,3917,1.23,15],["2021",55629,82,20032,1.27,60],["2025*",112754,90,59979,1.40,91]];
+const CYC=[{c:"2011",pk:29.03,pd:"2011-06-08",hp:null,bt:2.11,bd:"2011-11-18",pb:163,bp:null,dd:-92.7,xb:null,xp:null},
+{c:"2013",pk:1134.93,pd:"2013-12-04",hp:371,bt:175.64,bd:"2015-01-14",pb:406,bp:747,dd:-84.5,xb:539.1,xp:39.1},
+{c:"2017",pk:19640.51,pd:"2017-12-16",hp:525,bt:3185.07,bd:"2018-12-15",pb:364,bp:1067,dd:-83.8,xb:111.8,xp:17.31},
+{c:"2021",pk:67541.76,pd:"2021-11-08",hp:546,bt:15758.29,bd:"2022-11-09",pb:366,bp:1059,dd:-76.7,xb:21.2,xp:3.44},
+{c:"2025",pk:124824.45,pd:"2025-10-06",hp:534,bt:null,bd:null,pb:null,bp:1062,dd:null,xb:7.9,xp:1.85,live:true}];
+const PROJ=[["Prudent",35000,140000,"Fons amb caiguda de −72%; pic amb la reducció més forta dels multiplicadors"],["Central",40000,165000,"Fons amb caiguda de −68%; mitjana de les dues regles de rendiments decreixents"],["Optimista",43000,200000,"El fons ja és el mínim actual; reducció més suau dels multiplicadors"]];
+const IT=[[1,"Indicadors clàssics amb llindars fixos (Mayer, MA 200 setmanes, 2-Year MA, Pi Cycle)","Els pics són cada cicle menys estirats: el llindar fix no salta (2021, 2025) o ven massa prompte","Rebutjada"],[2,"Rellotge del halving + valoració, venent un tant per cent fix cada setmana","En el pic parabòlic de 2017 ho venia quasi tot abans de la pujada final (24% del pic)","Rebutjada"],[3,"Stop dinàmic dins de la finestra del pic","Fràgil: un canvi xicotet d'un paràmetre doblava o dividia el resultat","Rebutjada"],[4,"Percentil de la valoració sobre els últims 3 anys","Continua venent massa prompte en pujades llargues","Rebutjada"],[5,"Vendre més ràpid quan el preu està més calent","Cap millora real i més complicat","Rebutjada"],[6,"Finestres centrades en el pic i el fons esperats, venda en trams iguals i compres ponderades per (1/múltiple)²","Estable amb tots els paràmetres provats i amb les dates mogudes ±60 dies","Escollida"],[7,"Venda d'emergència si el Mayer passa de 3","Venia l'abril de 2013 i empitjorava el resultat","Rebutjada"]];
+
+const $=(id)=>document.getElementById(id);
+const nf=(d)=>new Intl.NumberFormat('ca-ES',{minimumFractionDigits:d,maximumFractionDigits:d});
+const usd=(v)=>v==null||!isFinite(v)?'—':'$'+(v>=100?nf(0):v>=1?nf(2):nf(3)).format(v);
+const fdate=(s)=>{if(!s)return '—';const [y,m,d]=s.split('-');return `${d}/${m}/${y}`};
+const LAB={'COMPRA FORTA':'Compra forta','COMPRA':'Compra','VENDA':'Venda','ALERTA VENDA':'Alerta de venda','ESPERA':'Espera','MANTENIR':'Mantenir'};
+const KIND={'COMPRA FORTA':'buy','COMPRA':'buy','VENDA':'sell','ALERTA VENDA':'warn','ESPERA':'warn','MANTENIR':''};
+const COL={'COMPRA FORTA':'var(--buy)','COMPRA':'var(--buy)','VENDA':'var(--sell)','ALERTA VENDA':'var(--warn)','ESPERA':'var(--warn)'};
+const WHAT={'COMPRA FORTA':'Estem en la finestra del fons esperat i el preu està per davall de la seua mitjana de 200 setmanes: zona històrica de compra. Compra en trams setmanals, sense entrar tot de colp.',
+ 'COMPRA':'Estem en la finestra del fons esperat amb el preu raonable. Zona de compra en trams xicotets.',
+ 'ESPERA':'És temps de comprar segons el cicle, però el preu encara està car. Millor esperar que baixe.',
+ 'MANTENIR':'Fora de les finestres de compra i de venda. No cal fer res.',
+ 'ALERTA VENDA':'S’acosta la finestra del pic esperat. Prepara el pla de venda per trams.',
+ 'VENDA':'Estem en la finestra del pic esperat i el preu confirma el mercat alcista. Zona de venda en trams setmanals.'};
+
+// taules estàtiques
+const row=(cells)=>{const tr=document.createElement('tr');for(const [t,c] of cells){const td=document.createElement('td');td.textContent=t;if(c)td.className=c;tr.append(td)}return tr};
+for(const r of CMP){const tr=row([[r[0]],[nf(2).format(r[1])+'×'],[nf(2).format(r[2])+'×'],[r[3],'t']]);if(r[0].startsWith('ICC'))tr.className='hl';$('t-cmp').append(tr)}
+for(const r of BT) $('t-bt').append(row([[r[0]],[usd(r[1])],[r[2]+'%'],[usd(r[3])],[nf(2).format(r[4])+'×'],[r[5]+'%']]));
+for(const r of PROJ){const tr=row([[r[0]],[usd(r[1])],[usd(r[2])],[r[3],'t']]);if(r[0]==='Central')tr.className='hl';$('t-proj').append(tr)}
+for(const r of IT){const tr=row([[String(r[0])],[r[1],'t'],[r[2],'t'],[r[3]]]);if(r[3]==='Escollida')tr.className='hl';$('t-it').append(tr)}
+
+function drawCycles(cur){
+  const L=CYC[4];
+  if(cur){L.bt=cur.bt;L.bd=cur.bd;L.pb=Math.round((Date.parse(cur.bd)-Date.parse(L.pd))/864e5);L.dd=Math.round(1000*(cur.bt/L.pk-1))/10}
+  const tb=$('t-cyc');tb.replaceChildren();
+  const i0=(v)=>v==null?'—':nf(0).format(v);
+  for(const c of CYC) tb.append(row([[c.c],[usd(c.pk)],[fdate(c.pd)],[i0(c.hp)],[usd(c.bt)+(c.live?'*':'')],[fdate(c.bd)],[i0(c.pb)],[i0(c.bp)],[c.dd==null?'—':nf(1).format(c.dd)+'%'],[c.xb==null?'—':nf(1).format(c.xb)+'×'],[c.xp==null?'—':nf(2).format(c.xp)+'×']]));
+  const bars=(el,get,scale,txt,color)=>{el.replaceChildren();const rows=CYC.filter(c=>get(c)!=null);const mx=Math.max(...rows.map(c=>scale(get(c))));
+    for(const c of rows){const d=document.createElement('div');d.className='bar';const a=document.createElement('span');a.textContent=c.c+(c.live?'*':'');
+      const t=document.createElement('span');t.className='tr';const f=document.createElement('span');f.className='f';f.style.width=(100*scale(get(c))/mx)+'%';f.style.background=color;t.append(f);
+      const v=document.createElement('span');v.className='v';v.textContent=txt(get(c));d.append(a,t,v);el.append(d)}};
+  bars($('b-dd'),c=>c.dd==null?null:-c.dd,v=>v,v=>'−'+nf(1).format(v)+'%','var(--sell)');
+  bars($('b-up'),c=>c.xb,v=>Math.log10(v),v=>nf(1).format(v)+'×','var(--btc)');
+}
+drawCycles(null);
+
+// ---------- dades en viu ----------
+const todayUTC=()=>new Date().toISOString().slice(0,10);
+async function getJSON(url,ms=12000){const c=new AbortController();const t=setTimeout(()=>c.abort(),ms);try{const r=await fetch(url,{signal:c.signal,cache:'no-store'});if(!r.ok)throw new Error(r.status);return await r.json()}finally{clearTimeout(t)}}
+async function getText(url){const r=await fetch(url,{cache:'no-store'});if(!r.ok)throw new Error(r.status);return r.text()}
+
+// data-api.binance.vision és el servidor públic de dades de mercat de Binance i funciona també des dels països on api.binance.com està restringit
+async function dailyBinance(from){
+  const out=[];let start=Date.parse(from+'T00:00:00Z');
+  for(let i=0;i<20;i++){let k;
+    try{k=await getJSON(`https://data-api.binance.vision/api/v3/klines?symbol=BTCUSDT&interval=1d&startTime=${start}&limit=1000`)}
+    catch(e){k=await getJSON(`https://api.binance.com/api/v3/klines?symbol=BTCUSDT&interval=1d&startTime=${start}&limit=1000`)}
+    if(!Array.isArray(k))throw new Error('format');
+    for(const c of k) out.push([new Date(c[0]).toISOString().slice(0,10),+c[4]]);
+    if(k.length<1000)break; start=k[k.length-1][0]+864e5;}
+  return out;
+}
+async function dailyCoinbase(from){
+  const out=[];let s=Date.parse(from+'T00:00:00Z');const end=Date.now();
+  while(s<end){const e=Math.min(end,s+299*864e5);
+    const k=await getJSON(`https://api.exchange.coinbase.com/products/BTC-USD/candles?granularity=86400&start=${new Date(s).toISOString()}&end=${new Date(e).toISOString()}`);
+    for(const c of k) out.push([new Date(c[0]*1000).toISOString().slice(0,10),+c[4]]);
+    s=e+864e5;}
+  return out.sort((a,b)=>a[0]<b[0]?-1:1);
+}
+async function dailyCoinGecko(from){
+  const days=Math.min(365,Math.ceil((Date.now()-Date.parse(from+'T00:00:00Z'))/864e5)+2);
+  const j=await getJSON(`https://api.coingecko.com/api/v3/coins/bitcoin/market_chart?vs_currency=usd&days=${days}&interval=daily`);
+  // el valor de les 00:00 UTC és el tancament del dia anterior
+  return j.prices.filter(p=>p[0]%864e5===0).map(p=>[new Date(p[0]-864e5).toISOString().slice(0,10),+p[1]]);
+}
+async function spot(){
+  const tries=[['Binance',async()=>+(await getJSON('https://data-api.binance.vision/api/v3/ticker/price?symbol=BTCUSDT')).price],
+    ['Binance',async()=>+(await getJSON('https://api.binance.com/api/v3/ticker/price?symbol=BTCUSDT')).price],
+    ['Coinbase',async()=>+(await getJSON('https://api.coinbase.com/v2/prices/BTC-USD/spot')).data.amount],
+    ['CoinGecko',async()=>+(await getJSON('https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=usd')).bitcoin.usd]];
+  for(const [n,f] of tries){try{const p=await f();if(p>0)return [n,p]}catch(e){}}
+  return null;
+}
+async function halvings(){
+  const H=[...ICC.KNOWN_HALVINGS];
+  let tip=null;const avg=600; // 10 minuts per bloc, l'objectiu de la xarxa
+  for(const base of ['https://mempool.space/api','https://blockstream.info/api']){try{tip=+(await getText(base+'/blocks/tip/height'));if(tip>0){
+    for(let k=5;210000*k<=tip;k++){const hash=(await getText(`${base}/block-height/${210000*k}`)).trim();const b=await getJSON(`${base}/block/${hash}`);H.push(new Date(b.timestamp*1000).toISOString().slice(0,10))}
+    break}}catch(e){tip=null}}
+  let next,height;
+  if(tip){height=210000*(Math.floor(tip/210000)+1);next=new Date(Date.now()+(height-tip)*avg*1000).toISOString().slice(0,10)}
+  else{height=1050000;next='2028-04-15';if(H.length>4){/* sense dades: no s'afegix res */}}
+  H.push(next);
+  H.push(ICC.addDays(next,1458));  // el següent, aproximat, per a dibuixar finestres
+  return {H,next,height,tip,blocks:tip?height-tip:null};
+}
+
+let hist=null,daily=null,dailySrc='',hv=null,live=null,R=null,loadedFor=null;
+async function loadDaily(){
+  const from=ICC.addDays(hist.end,1);
+  for(const [n,f] of [['Binance',dailyBinance],['Coinbase',dailyCoinbase],['CoinGecko',dailyCoinGecko]]){
+    try{const d=await f(from);if(d.length||from>=todayUTC()){dailySrc=n;loadedFor=todayUTC();return d}}catch(e){}}
+  loadedFor=todayUTC();return [];
+}
+function recompute(){
+  const today=todayUTC();
+  const extra=daily.filter(([d])=>d<today);
+  if(live) extra.push([today,live[1]]); else { const t=daily.find(([d])=>d===today); if(t) extra.push(t); }
+  R=ICC.compute(hist,extra,hv.H);
+  render();
+}
+function render(){
+  const L=R.last,s=L.senyal;
+  $('sig').textContent=LAB[s];$('what').textContent=WHAT[s];
+  $('sigbox').className='sig-box '+(KIND[s]||'');
+  $('price').textContent=usd(R.lastDay.p);
+  $('src').textContent=live?live[0]:'últim tancament';
+  $('k-m').textContent=nf(2).format(L.m)+'×';$('k-ma').textContent=usd(L.ma);
+  $('k-m').className='v '+(L.m<=1?'s-buy':L.m>=1.5?'s-sell':'');
+  $('k-pk').textContent=usd(R.peakCycle);$('k-dd').textContent=nf(1).format(100*(R.lastDay.p/R.peakCycle-1))+'%';
+  $('k-clk').textContent=isFinite(L.rellotge)?nf(0).format(L.rellotge):'—';$('k-mayer').textContent=nf(2).format(R.mayer);
+  $('k-hv').textContent=fdate(hv.next);$('k-hvn').textContent=hv.blocks!=null?`Bloc ${nf(0).format(hv.height)} · falten ${nf(0).format(hv.blocks)} blocs`:'Estimació sense dades de blocs';
+  $('k-buy').textContent=R.compra?fdate(R.compra.inici)+' – '+fdate(R.compra.fi):'—';
+  $('k-sell').textContent=R.venda?fdate(R.venda.inici)+' – '+fdate(R.venda.fi):'—';
+  $('p-win').textContent=R.venda?fdate(R.venda.inici)+' al '+fdate(R.venda.fi):'—';
+  // fila del cicle actual: mínim des del pic d'octubre de 2025
+  let bt=Infinity,bd=null;for(const r of R.daily) if(r.d>='2025-10-06'&&r.p<bt){bt=r.p;bd=r.d}
+  drawCycles({bt,bd});
+  $('upd').textContent='Última actualització: '+new Date().toLocaleString('ca-ES')+(dailySrc?` · Tancaments diaris recents: ${dailySrc}`:'');
+  drawChart();
+}
+
+// ---------- gràfic ----------
+let range='futur';
+for(const b of document.querySelectorAll('[data-range]')) b.addEventListener('click',()=>{range=b.dataset.range;for(const o of document.querySelectorAll('[data-range]'))o.setAttribute('aria-pressed',String(o===b));drawChart()});
+const P=(s)=>new Date(s+'T00:00:00Z');
+function drawChart(){
+  if(!R||!window.d3)return;
+  const el=$('chart');el.replaceChildren();
+  const rows=R.weekly.filter(r=>r.d>='2012-06-01').map(r=>({t:P(r.d),p:r.p,ma:r.ma,m:r.m,s:r.senyal,d:r.d}));
+  const last=rows[rows.length-1].t;
+  const x0=range==='tot'?rows[0].t:range==='2018'?P('2018-01-01'):P('2022-01-01');
+  const x1=range==='futur'?P('2030-06-01'):last;
+  const vis=rows.filter(r=>r.t>=x0);
+  const W=el.clientWidth||700,H=420,m={t:14,r:16,b:30,l:62};
+  const ys=vis.flatMap(r=>[r.p,r.ma]).filter(v=>v>0);
+  if(range==='futur') ys.push(PROJ[2][2]*1.1);
+  const x=d3.scaleUtc([x0,x1],[m.l,W-m.r]);
+  const y=d3.scaleLog([d3.min(ys)*0.85,d3.max(ys)*1.12],[H-m.b,m.t]);
+  const svg=d3.select(el).append('svg').attr('viewBox',`0 0 ${W} ${H}`).attr('height',H).attr('role','img').attr('aria-label','Preu setmanal de bitcoin en escala logarítmica amb la mitjana de 200 setmanes i bandes segons el senyal');
+  const g=svg.append('g');
+  for(let i=0;i<vis.length;i++){const r=vis[i];const c=COL[r.s];if(!c)continue;const nx=i+1<vis.length?vis[i+1].t:new Date(+r.t+7*864e5);
+    g.append('rect').attr('x',x(r.t)).attr('y',m.t).attr('width',Math.max(1,x(nx)-x(r.t))).attr('height',H-m.b-m.t).style('fill',c).style('opacity',.2)}
+  if(range==='futur'){
+    for(const w of R.windows){const a=P(w.inici),b=P(w.fi);if(b<=last||a>x1)continue;const aa=a<last?last:a;
+      g.append('rect').attr('x',x(aa)).attr('y',m.t).attr('width',Math.max(1,x(b>x1?x1:b)-x(aa))).attr('height',H-m.b-m.t).style('fill',w.tipus==='Venda'?'var(--sell)':'var(--buy)').style('opacity',.12)}
+    if(R.venda){const cx=x(new Date((+P(R.venda.inici)+ +P(R.venda.fi))/2));
+      svg.append('line').attr('x1',cx).attr('x2',cx).attr('y1',y(PROJ[0][2])).attr('y2',y(PROJ[2][2])).style('stroke','var(--sell)').style('stroke-width',7).style('stroke-linecap','round');
+      svg.append('circle').attr('cx',cx).attr('cy',y(PROJ[1][2])).attr('r',6).style('fill','var(--bg)').style('stroke','var(--sell)').style('stroke-width',3);
+      svg.append('text').attr('x',cx-12).attr('y',y(PROJ[1][2])+4).attr('text-anchor','end').text('Pic projectat '+usd(PROJ[1][2]));}
+    svg.append('line').attr('x1',x(last)).attr('x2',x(last)).attr('y1',m.t).attr('y2',H-m.b).style('stroke','var(--muted)').style('stroke-dasharray','3 3');
+    svg.append('text').attr('x',x(last)+5).attr('y',m.t+12).text('Hui');
+  }
+  const ty=y.ticks(8).filter(v=>[1,2,5].includes(+String(v)[0]));
+  svg.append('g').attr('class','grid').selectAll('line').data(ty).join('line').attr('x1',m.l).attr('x2',W-m.r).attr('y1',y).attr('y2',y);
+  svg.append('g').attr('transform',`translate(${m.l},0)`).call(d3.axisLeft(y).tickValues(ty).tickFormat(v=>'$'+(v>=1000?d3.format('~s')(v).replace('G','B'):v))).call(a=>a.select('.domain').remove());
+  svg.append('g').attr('transform',`translate(0,${H-m.b})`).call(d3.axisBottom(x).ticks(Math.max(3,Math.floor(W/90))).tickFormat(d3.utcFormat('%Y')));
+  const ln=d3.line().x(r=>x(r.t));
+  svg.append('path').datum(vis.filter(r=>r.ma>0)).attr('d',ln.y(r=>y(r.ma))).style('fill','none').style('stroke','var(--muted)').style('stroke-width',2).style('stroke-dasharray','6 4');
+  svg.append('path').datum(vis).attr('d',ln.y(r=>y(r.p))).style('fill','none').style('stroke','var(--btc)').style('stroke-width',2);
+  const tip=document.createElement('div');tip.className='tip';tip.hidden=true;el.append(tip);
+  const dot=svg.append('circle').attr('r',4.5).style('fill','var(--btc)').style('display','none');
+  const bis=d3.bisector(r=>r.t).center;
+  svg.on('pointermove',ev=>{const [mx]=d3.pointer(ev);const t=x.invert(mx);if(t>last){tip.hidden=true;dot.style('display','none');return}
+    const r=vis[bis(vis,t)];if(!r)return;dot.style('display',null).attr('cx',x(r.t)).attr('cy',y(r.p));
+    tip.replaceChildren();const add=(s,b)=>{const e=document.createElement(b?'b':'div');e.textContent=s;tip.append(e)};
+    add('Setmana del '+fdate(r.d),1);add('Preu: '+usd(r.p));add('Preu ÷ mitjana 200 setmanes: '+nf(2).format(r.m)+'×');add('Senyal: '+LAB[r.s]);
+    tip.hidden=false;const px=x(r.t),tw=tip.offsetWidth;tip.style.left=Math.max(0,px+14+tw>W?px-tw-14:px+14)+'px';tip.style.top=Math.max(0,y(r.p)-70)+'px'})
+   .on('pointerleave',()=>{tip.hidden=true;dot.style('display','none')});
+}
+new ResizeObserver(()=>drawChart()).observe($('chart'));
+
+async function tick(){
+  const sp=await spot();
+  if(sp){live=sp;$('dot').className='dot on';$('status').textContent='En directe · '+new Date().toLocaleTimeString('ca-ES',{hour:'2-digit',minute:'2-digit'})}
+  else {$('dot').className='dot';$('status').textContent='Sense connexió amb les fonts de preu; es mostra l’últim tancament.'}
+  // si ha canviat el dia UTC, torna a baixar els tancaments
+  if(daily&&loadedFor!==todayUTC()){daily=await loadDaily()}
+  recompute();
+}
+(async()=>{
+  try{
+    hist=await getJSON('data/historic.json');
+    [daily,hv]=await Promise.all([loadDaily(),halvings()]);
+    await tick();
+    setInterval(tick,60000);
+  }catch(e){$('status').textContent='No s’han pogut carregar les dades. Torna-ho a provar en uns minuts.';console.error(e)}
+})();
+}
+</script>
+</body>
+</html>
