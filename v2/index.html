@@ -391,7 +391,7 @@ function renderPlan(){
   const v=parseFloat($('cap').value);const P=R.lastDay.p;
   try{localStorage.setItem('bcs-cap-'+(sell?'btc':'usd'),$('cap').value)}catch(e){}
   if(!(buy||sell)){$('res').textContent='No order';$('res-s').textContent=I.phase==='alert'?'Selling starts when the sell window opens.':'Nothing to buy or sell this week.';return}
-  if(!(v>0)){$('res').textContent=sell?nf(1).format(100*I.frac)+'% of your BTC':nf(1).format(100*I.frac)+'% of your capital';$('res-s').textContent='Enter an amount to see it in '+(sell?'BTC':'dollars')+'.';return}
+  if(!(v>0)){$('res').textContent=sell?nf(1).format(100*I.frac)+'% of your BTC':nf(1).format(100*I.frac)+'% of your budget';$('res-s').textContent='Enter an amount to see it in '+(sell?'BTC':'dollars')+'.';return}
   if(buy){const a=v*I.frac;$('res').textContent='Buy '+usd(a);$('res-s').textContent='≈ '+nf(5).format(a/P)+' BTC at '+usd(P)+'. Recalculate next week with what you have left.'}
   else{const q=v*I.frac;$('res').textContent='Sell '+nf(4).format(q)+' BTC';$('res-s').textContent='≈ '+usd(q*P)+' at '+usd(P)+'. Recalculate next week with what you have left.'}
 }
