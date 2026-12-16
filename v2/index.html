@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BTC Cycle Signal — live buy & sell zones from the halving cycle</title>
+<meta name="description" content="A live Bitcoin buy/sell signal built on the 4-year halving cycle and the 200-week moving average. Backtested since 2012.">
+<meta property="og:title" content="BTC Cycle Signal">
+<meta property="og:description" content="Live buy & sell zones from Bitcoin's 4-year halving cycle. Backtested since 2012.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://mansanet13.github.io/indicador-btc/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="BTC Cycle Signal">
+<meta name="twitter:description" content="Live buy & sell zones from Bitcoin's 4-year halving cycle.">
+<meta name="twitter:image" content="https://mansanet13.github.io/indicador-btc/og.png">
+<meta name="theme-color" content="#0a0c10">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='none' stroke='%23f7931a' stroke-width='3'/%3E%3Cpath d='M16 6v10l7 4' stroke='%23f7931a' stroke-width='3' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Sora:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0a0c10;--s1:#10141b;--s2:#161b24;--line:#232a36;--ink:#eef1f6;--mut:#8b95a7;--dim:#5d6778;--btc:#f7931a;--buy:#22c55e;--sell:#ef4444;--warn:#f59e0b;--hold:#94a3b8}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:70px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:Sora,Inter,sans-serif;line-height:1.08;margin:0;letter-spacing:-.02em}
+.w{max-width:1200px;margin:0 auto;padding:0 20px}
+.num{font-variant-numeric:tabular-nums}
+a{color:inherit}
+.c-buy{color:var(--buy)}.c-sell{color:var(--sell)}.c-warn{color:var(--warn)}.c-hold{color:var(--hold)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+
+<style>
+.nav{position:sticky;top:0;z-index:10;background:rgba(10,12,16,.82);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.nav .w{display:flex;align-items:center;justify-content:space-between;height:60px;gap:12px}
+.brand{display:flex;align-items:center;gap:10px;font-family:Sora,sans-serif;font-weight:600;font-size:17px;text-decoration:none}
+.brand svg{width:26px;height:26px}
+.nav nav{display:flex;align-items:center;gap:22px;font-size:14px;color:var(--mut)}
+.nav nav a{text-decoration:none}.nav nav a:hover{color:var(--ink)}
+.pill{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--mut);border:1px solid var(--line);border-radius:99px;padding:5px 12px;white-space:nowrap}
+.pill i{width:8px;height:8px;border-radius:50%;background:var(--dim)}
+.pill.on i{background:var(--buy);box-shadow:0 0 0 4px rgba(34,197,94,.18)}
+@media(max-width:760px){.nav nav a{display:none}}
+</style>
+<header class="nav">
+  <div class="w">
+    <a class="brand" href="#top"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13" fill="none" stroke="#f7931a" stroke-width="2.6"/><path d="M16 7v9l6.5 3.8" stroke="#f7931a" stroke-width="2.6" fill="none" stroke-linecap="round"/></svg>BTC Cycle Signal</a>
+    <nav><a href="#cycle">Cycle</a><a href="#chart">Chart</a><a href="#method">Method</a><a href="#record">Track record</a><span class="pill" id="live"><i></i><span id="live-t">Connecting…</span></span></nav>
+  </div>
+</header>
+
+<style>
+.hero{padding:56px 0 40px;border-bottom:1px solid var(--line);background:radial-gradient(900px 420px at 15% -10%,var(--glow,rgba(34,197,94,.10)),transparent 70%)}
+.hero .grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:40px;align-items:end}
+.eyebrow{font-size:14px;color:var(--mut);margin:0 0 14px}
+.sig{font-size:clamp(56px,10vw,112px);font-weight:700;line-height:.92;letter-spacing:-.04em}
+.action{font-size:19px;color:#c9d0dc;max-width:46ch;margin:18px 0 0}
+.cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px}
+.btn{display:inline-flex;align-items:center;gap:8px;min-height:46px;padding:0 18px;border-radius:10px;font:600 15px Inter,sans-serif;text-decoration:none;border:1px solid var(--line);color:var(--ink);background:var(--s2);cursor:pointer}
+.btn.p{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn:focus-visible{outline:3px solid var(--btc);outline-offset:2px}
+.price-card{background:var(--s1);border:1px solid var(--line);border-radius:16px;padding:24px}
+.price-card .l{font-size:13px;color:var(--mut)}
+.price-card .p{font-family:Sora,sans-serif;font-size:clamp(40px,6vw,58px);font-weight:600;letter-spacing:-.03em;margin:4px 0 2px}
+.price-card .row{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:18px;padding-top:18px;border-top:1px solid var(--line)}
+.price-card .k{font-size:13px;color:var(--mut)}
+.price-card .v{font-family:Sora,sans-serif;font-size:24px;font-weight:600}
+@media(max-width:860px){.hero .grid{grid-template-columns:1fr}.hero{padding-top:36px}}
+</style>
+<section class="hero" id="top">
+  <div class="w grid">
+    <div>
+      <p class="eyebrow">This week's signal · <span id="wk">—</span></p>
+      <div class="sig" id="sig">…</div>
+      <p class="action" id="action">Loading live market data.</p>
+      <div class="cta">
+        <button class="btn p" type="button" id="share">Share on X</button>
+        <a class="btn" href="#method">How it works</a>
+      </div>
+    </div>
+    <div class="price-card num">
+      <div class="l">Bitcoin price · <span id="src">—</span></div>
+      <div class="p" id="price">—</div>
+      <div class="l" id="dd">—</div>
+      <div class="row">
+        <div><div class="k">Price ÷ 200-week MA</div><div class="v" id="mult">—</div></div>
+        <div><div class="k">200-week MA</div><div class="v" id="ma">—</div></div>
+        <div><div class="k">Next halving</div><div class="v" id="hv">—</div></div>
+        <div><div class="k">Days to halving</div><div class="v" id="hvd">—</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+.sec{padding:64px 0;border-bottom:1px solid var(--line)}
+.sec h2{font-size:clamp(28px,4vw,40px);font-weight:600}
+.sec .lead{color:var(--mut);font-size:17px;max-width:62ch;margin:12px 0 32px}
+.cyc{position:relative;padding-top:34px}
+.cyc .bar{display:flex;height:56px;border-radius:12px;overflow:hidden;border:1px solid var(--line)}
+.cyc .seg{position:relative;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;padding:0 6px}
+.cyc .marker{position:absolute;top:0;bottom:-8px;width:2px;background:var(--ink);transform:translateX(-1px)}
+.cyc .marker span{position:absolute;top:0;left:50%;transform:translateX(-50%);font-size:12px;font-weight:600;background:var(--ink);color:var(--bg);border-radius:6px;padding:3px 8px;white-space:nowrap}
+.cyc .dates{display:flex;justify-content:space-between;font-size:12px;color:var(--mut);margin-top:12px}
+.phases{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:12px;margin-top:28px}
+.ph{background:var(--s1);border:1px solid var(--line);border-radius:12px;padding:16px}
+.ph b{display:block;font-family:Sora,sans-serif;font-size:15px}
+.ph span{display:block;font-size:13px;color:var(--mut);margin-top:4px}
+</style>
+<section class="sec" id="cycle">
+  <div class="w">
+    <h2>Where we are in the cycle</h2>
+    <p class="lead">Bitcoin has moved in four-year cycles set by the halving. The signal acts only in two windows: around the expected cycle low, and around the expected cycle top.</p>
+    <div class="cyc" id="cyc"></div>
+    <div class="phases" id="phases"></div>
+  </div>
+</section>
+
+<style>
+.tools{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;margin-bottom:12px}
+.seg-c{display:inline-flex;background:var(--s1);border:1px solid var(--line);border-radius:10px;padding:3px}
+.seg-c button{font:500 14px Inter,sans-serif;background:transparent;color:var(--mut);border:0;border-radius:8px;padding:0 14px;min-height:38px;cursor:pointer}
+.seg-c button[aria-pressed=true]{background:var(--s2);color:var(--ink)}
+.legend{display:flex;flex-wrap:wrap;gap:16px;font-size:13px;color:var(--mut)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}
+.chart{position:relative;min-height:440px;background:var(--s1);border:1px solid var(--line);border-radius:16px;padding:8px}
+.chart svg{display:block;width:100%}
+.chart text{fill:var(--mut);font-size:12px;font-family:Inter,sans-serif}
+.chart .grid line{stroke:var(--line)}
+.chart .domain,.chart .tick line{stroke:var(--line)}
+.tip{position:absolute;pointer-events:none;background:var(--s2);border:1px solid var(--line);border-radius:10px;padding:9px 11px;font-size:13px;line-height:1.5;white-space:nowrap;box-shadow:0 10px 30px rgba(0,0,0,.4)}
+.tip[hidden]{display:none}
+</style>
+<section class="sec" id="chart">
+  <div class="w">
+    <h2>Every signal since 2012</h2>
+    <p class="lead">Weekly price on a log scale, with each week shaded by the signal it gave.</p>
+    <div class="tools">
+      <div class="seg-c" role="group" aria-label="Chart range">
+        <button type="button" data-range="tot" aria-pressed="false">2012–today</button>
+        <button type="button" data-range="2018" aria-pressed="false">2018–today</button>
+        <button type="button" data-range="futur" aria-pressed="true">Next cycle</button>
+      </div>
+      <div class="legend"><span><i style="background:var(--buy)"></i>Buy zone</span><span><i style="background:var(--sell)"></i>Sell zone</span><span><i style="background:var(--warn)"></i>Alert / wait</span><span><i style="background:var(--btc)"></i>Price</span><span><i style="background:var(--hold)"></i>200-week MA</span></div>
+    </div>
+    <div class="chart" id="chart-box"></div>
+  </div>
+</section>
+
+<style>
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}
+.step{background:var(--s1);border:1px solid var(--line);border-radius:16px;padding:24px}
+.step .n{font-family:Sora,sans-serif;font-size:13px;color:var(--btc);font-weight:600}
+.step h3{font-size:21px;font-weight:600;margin:10px 0 8px}
+.step p{margin:0;color:#c3cad6}
+.rules{margin-top:16px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.rule{background:var(--bg);padding:16px 18px}
+.rule b{font-family:Sora,sans-serif;font-size:16px}
+.rule span{display:block;font-size:13px;color:var(--mut);margin-top:4px}
+</style>
+<section class="sec" id="method">
+  <div class="w">
+    <h2>A simple method, built on two facts</h2>
+    <p class="lead">No black box. The signal combines when Bitcoin usually turns with how cheap or expensive it is, and always acts in weekly tranches.</p>
+    <div class="steps">
+      <div class="step"><div class="n">01 · Timing</div><h3>The halving clock</h3><p>The last three cycle tops came 525–546 days after a halving, and cycle lows about 520 days before the next one. Those dates define a buy window and a sell window.</p></div>
+      <div class="step"><div class="n">02 · Value</div><h3>The 200-week average</h3><p>Price divided by its 200-week moving average tells how stretched the market is. Cycle lows have formed at or below it; real bull markets push well above it.</p></div>
+      <div class="step"><div class="n">03 · Execution</div><h3>Weekly tranches</h3><p>Nobody times the exact day. Inside a window, the signal buys or sells a little every week, so the average price lands close to the turn.</p></div>
+    </div>
+    <div class="rules">
+      <div class="rule"><b class="c-buy">Strong buy</b><span>Buy window and price ≤ 1.0× the 200-week MA, or below 0.8× at any time</span></div>
+      <div class="rule"><b class="c-buy">Buy</b><span>Buy window and price ≤ 1.3×</span></div>
+      <div class="rule"><b class="c-warn">Wait</b><span>Buy window, but price still above 1.3×</span></div>
+      <div class="rule"><b class="c-hold">Hold</b><span>Between windows</span></div>
+      <div class="rule"><b class="c-warn">Sell alert</b><span>Sell window opens in under 120 days</span></div>
+      <div class="rule"><b class="c-sell">Sell</b><span>Sell window and price ≥ 1.5×, confirming a bull market</span></div>
+    </div>
+  </div>
+</section>
+
+<style>
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:16px}
+.stat{background:var(--s1);border:1px solid var(--line);border-radius:16px;padding:24px}
+.stat .big{font-family:Sora,sans-serif;font-size:clamp(40px,5vw,54px);font-weight:600;letter-spacing:-.03em;line-height:1}
+.stat p{margin:12px 0 0;color:#c3cad6}
+.stat small{display:block;color:var(--mut);margin-top:8px;font-size:13px}
+table{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums;margin-top:24px}
+th,td{text-align:right;padding:12px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--mut);font-weight:500;font-size:13px}
+.scroll{overflow-x:auto}
+</style>
+<section class="sec" id="record">
+  <div class="w">
+    <h2>Track record</h2>
+    <p class="lead">Simulated weekly since June 2012 with the rules above. Past cycles don't guarantee future ones, so the out-of-sample figure is the one to trust.</p>
+    <div class="stats">
+      <div class="stat"><div class="big">4.2×</div><p>Times the return of buy-and-hold, out of sample since 2019</p><small>Windows computed only from cycles known at the time. Full backtest since 2012: 40×.</small></div>
+      <div class="stat"><div class="big c-sell">91%</div><p>Of the 2025 cycle top captured on average when selling, out of sample</p><small>Top: $124,824 (Oct 2025). In 2021: 60% out of sample, 82% in the full backtest.</small></div>
+      <div class="stat"><div class="big c-buy">1.28×</div><p>Of the 2022 cycle low paid on average when buying, out of sample</p><small>Low: $15,758 (Nov 2022). The current cycle's low is still forming.</small></div>
+    </div>
+    <div class="scroll"><table>
+      <thead><tr><th>Cycle · full backtest</th><th>Top</th><th>Avg. sell</th><th>% of top</th><th>Low</th><th>Avg. buy</th><th>× low</th></tr></thead>
+      <tbody id="t-rec"></tbody>
+    </table></div>
+  </div>
+</section>
+
+<style>
+.out{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.box{background:var(--s1);border:1px solid var(--line);border-radius:16px;padding:24px}
+.box .k{font-size:13px;color:var(--mut)}
+.box .v{font-family:Sora,sans-serif;font-size:clamp(28px,4vw,38px);font-weight:600;letter-spacing:-.02em;margin-top:4px}
+.box p{color:#c3cad6;margin:10px 0 0}
+.range{position:relative;height:10px;border-radius:99px;background:var(--s2);margin:22px 0 8px}
+.range i{position:absolute;top:0;bottom:0;border-radius:99px;background:linear-gradient(90deg,rgba(239,68,68,.35),var(--sell))}
+.range b{position:absolute;top:-5px;width:20px;height:20px;border-radius:50%;background:var(--ink);border:4px solid var(--sell);transform:translateX(-50%)}
+.range-l{display:flex;justify-content:space-between;font-size:13px;color:var(--mut)}
+@media(max-width:760px){.out{grid-template-columns:1fr}}
+</style>
+<section class="sec" id="outlook">
+  <div class="w">
+    <h2>Next cycle outlook</h2>
+    <p class="lead">If the pattern holds, the next top lands in the sell window after the 2028 halving. Price targets extrapolate how each cycle's gains have shrunk.</p>
+    <div class="out">
+      <div class="box"><div class="k">Expected top window</div><div class="v" id="o-win">—</div><p>Halving + ~530 days, ±45 days. Updates live with the block height.</p></div>
+      <div class="box"><div class="k">Projected top · base case</div><div class="v num">$165,000</div>
+        <div class="range"><i style="left:0;right:0"></i><b style="left:41.7%"></b></div>
+        <div class="range-l num"><span>$140,000 conservative</span><span>$200,000 optimistic</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+.foot{padding:40px 0 56px;font-size:14px;color:var(--mut)}
+.foot .disc{background:var(--s1);border:1px solid var(--line);border-radius:12px;padding:16px 18px;color:#c3cad6;margin-bottom:20px}
+</style>
+<footer class="foot">
+  <div class="w">
+    <p class="disc"><b>Not financial advice.</b> BTC Cycle Signal is an analytical tool based on historical data. Bitcoin is volatile and past cycles may not repeat. Do your own research and only risk what you can afford to lose.</p>
+    <p>Live price: Binance (BTC/USDT), with Coinbase and CoinGecko as backup. History: Coin Metrics and CoinGecko. Block height: mempool.space. Price refreshes every minute; the signal uses the weekly close (Sunday, UTC).</p>
+    <p id="upd">—</p>
+  </div>
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
+<script src="../indicador.js"></script>
+<script>
+{
+const SITE='https://mansanet13.github.io/indicador-btc/';
+const BT=[["2017",19641,12500,64,3185,3917,1.23],["2021",67542,55629,82,15758,20032,1.27],["2025",124824,112754,90,null,null,null]];
+const PROJ={lo:140000,base:165000,hi:200000};
+const $=(id)=>document.getElementById(id);
+const nf=(d)=>new Intl.NumberFormat('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
+const usd=(v)=>v==null||!isFinite(v)?'—':'$'+nf(v>=100?0:2).format(v);
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const fd=(s)=>{if(!s)return '—';const [y,m,d]=s.split('-');return `${MON[+m-1]} ${+d}, ${y}`};
+const fm=(s)=>{if(!s)return '—';const [y,m]=s.split('-');return `${MON[+m-1]} ${y}`};
+const S={
+ 'COMPRA FORTA':{t:'Strong buy',c:'buy',g:'rgba(34,197,94,.14)',a:'We are inside the cycle-low window and price trades below its 200-week average — historically the best zone to build a position. Accumulate in weekly tranches.'},
+ 'COMPRA':{t:'Buy',c:'buy',g:'rgba(34,197,94,.10)',a:'Inside the cycle-low window at a fair price. Accumulate in small weekly tranches.'},
+ 'ESPERA':{t:'Wait',c:'warn',g:'rgba(245,158,11,.10)',a:'The buy window is open, but price is still expensive. Patience — let it come to you.'},
+ 'MANTENIR':{t:'Hold',c:'hold',g:'rgba(148,163,184,.08)',a:'Between windows. Nothing to do: hold your position and wait for the next window.'},
+ 'ALERTA VENDA':{t:'Sell alert',c:'warn',g:'rgba(245,158,11,.12)',a:'The expected cycle-top window opens in under 120 days. Get your exit plan ready.'},
+ 'VENDA':{t:'Sell',c:'sell',g:'rgba(239,68,68,.14)',a:'Inside the expected cycle-top window with bull-market confirmation. Take profits in weekly tranches.'}};
+const COL={'COMPRA FORTA':'var(--buy)','COMPRA':'var(--buy)','VENDA':'var(--sell)','ALERTA VENDA':'var(--warn)','ESPERA':'var(--warn)'};
+
+for(const r of BT){const tr=document.createElement('tr');
+  const cells=[r[0],usd(r[1]),usd(r[2]),r[3]+'%',r[4]?usd(r[4]):'forming',r[5]?usd(r[5]):'—',r[6]?nf(2).format(r[6])+'×':'—'];
+  for(const c of cells){const td=document.createElement('td');td.textContent=c;tr.append(td)} $('t-rec').append(tr)}
+
+// ---------- live data ----------
+const todayUTC=()=>new Date().toISOString().slice(0,10);
+async function getJSON(url,ms=12000){const c=new AbortController();const t=setTimeout(()=>c.abort(),ms);try{const r=await fetch(url,{signal:c.signal,cache:'no-store'});if(!r.ok)throw new Error(r.status);return await r.json()}finally{clearTimeout(t)}}
+async function getText(url){const r=await fetch(url,{cache:'no-store'});if(!r.ok)throw new Error(r.status);return r.text()}
+async function dailyBinance(from){const out=[];let start=Date.parse(from+'T00:00:00Z');
+  for(let i=0;i<20;i++){let k;try{k=await getJSON(`https://data-api.binance.vision/api/v3/klines?symbol=BTCUSDT&interval=1d&startTime=${start}&limit=1000`)}catch(e){k=await getJSON(`https://api.binance.com/api/v3/klines?symbol=BTCUSDT&interval=1d&startTime=${start}&limit=1000`)}
+    if(!Array.isArray(k))throw new Error('format');for(const c of k)out.push([new Date(c[0]).toISOString().slice(0,10),+c[4]]);if(k.length<1000)break;start=k[k.length-1][0]+864e5}return out}
+async function dailyCoinbase(from){const out=[];let s=Date.parse(from+'T00:00:00Z');const end=Date.now();
+  while(s<end){const e=Math.min(end,s+299*864e5);const k=await getJSON(`https://api.exchange.coinbase.com/products/BTC-USD/candles?granularity=86400&start=${new Date(s).toISOString()}&end=${new Date(e).toISOString()}`);
+    for(const c of k)out.push([new Date(c[0]*1000).toISOString().slice(0,10),+c[4]]);s=e+864e5}return out.sort((a,b)=>a[0]<b[0]?-1:1)}
+async function dailyCoinGecko(from){const days=Math.min(365,Math.ceil((Date.now()-Date.parse(from+'T00:00:00Z'))/864e5)+2);
+  const j=await getJSON(`https://api.coingecko.com/api/v3/coins/bitcoin/market_chart?vs_currency=usd&days=${days}&interval=daily`);
+  return j.prices.filter(p=>p[0]%864e5===0).map(p=>[new Date(p[0]-864e5).toISOString().slice(0,10),+p[1]])}
+async function spot(){const tries=[['Binance',async()=>+(await getJSON('https://data-api.binance.vision/api/v3/ticker/price?symbol=BTCUSDT')).price],
+  ['Binance',async()=>+(await getJSON('https://api.binance.com/api/v3/ticker/price?symbol=BTCUSDT')).price],
+  ['Coinbase',async()=>+(await getJSON('https://api.coinbase.com/v2/prices/BTC-USD/spot')).data.amount],
+  ['CoinGecko',async()=>+(await getJSON('https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=usd')).bitcoin.usd]];
+  for(const [n,f] of tries){try{const p=await f();if(p>0)return [n,p]}catch(e){}}return null}
+async function halvings(){const H=[...ICC.KNOWN_HALVINGS];let tip=null;
+  for(const base of ['https://mempool.space/api','https://blockstream.info/api']){try{tip=+(await getText(base+'/blocks/tip/height'));if(tip>0){
+    for(let k=5;210000*k<=tip;k++){const hash=(await getText(`${base}/block-height/${210000*k}`)).trim();const b=await getJSON(`${base}/block/${hash}`);H.push(new Date(b.timestamp*1000).toISOString().slice(0,10))}break}}catch(e){tip=null}}
+  let next,height;if(tip){height=210000*(Math.floor(tip/210000)+1);next=new Date(Date.now()+(height-tip)*600*1000).toISOString().slice(0,10)}else{height=1050000;next='2028-04-15'}
+  H.push(next);H.push(ICC.addDays(next,1458));return {H,next,height,tip}}
+
+let hist,daily,dailySrc='',hv,live=null,R=null,loadedFor=null;
+async function loadDaily(){const from=ICC.addDays(hist.end,1);
+  for(const [n,f] of [['Binance',dailyBinance],['Coinbase',dailyCoinbase],['CoinGecko',dailyCoinGecko]]){try{const d=await f(from);if(d.length||from>=todayUTC()){dailySrc=n;loadedFor=todayUTC();return d}}catch(e){}}
+  loadedFor=todayUTC();return []}
+function recompute(){const today=todayUTC();const extra=daily.filter(([d])=>d<today);
+  if(live)extra.push([today,live[1]]);else{const t=daily.find(([d])=>d===today);if(t)extra.push(t)}
+  R=ICC.compute(hist,extra,hv.H);render()}
+
+function render(){
+  const L=R.last,st=S[L.senyal];
+  $('sig').textContent=st.t;$('sig').className='sig c-'+st.c;$('action').textContent=st.a;
+  document.querySelector('.hero').style.setProperty('--glow',st.g);
+  $('wk').textContent='week of '+fd(ICC.addDays(L.label,-6));
+  $('price').textContent=usd(R.lastDay.p);$('src').textContent=live?'live · '+live[0]:'last close';
+  $('dd').textContent=nf(1).format(100*(R.lastDay.p/R.peakCycle-1))+'% from the cycle high of '+usd(R.peakCycle);
+  $('mult').textContent=nf(2).format(L.m)+'×';$('mult').className='v '+(L.m<=1?'c-buy':L.m>=1.5?'c-sell':'');
+  $('ma').textContent=usd(L.ma);
+  $('hv').textContent=fm(hv.next);$('hvd').textContent=nf(0).format(Math.max(0,Math.round((Date.parse(hv.next)-Date.now())/864e5)));
+  $('o-win').textContent=R.venda?fm(R.venda.inici)+' – '+fm(R.venda.fi):'—';
+  $('upd').textContent='Updated '+new Date().toLocaleString('en-GB',{dateStyle:'medium',timeStyle:'short'})+(dailySrc?` · Recent daily closes: ${dailySrc}`:'');
+  drawCycle();drawChart();
+}
+
+// ---------- cycle timeline ----------
+function drawCycle(){
+  const W=R.windows,today=todayUTC();
+  const buy=W.filter(w=>w.tipus==='Compra'&&w.fi>=ICC.addDays(today,-500))[0];
+  if(!buy)return;
+  const sell=W.filter(w=>w.tipus==='Venda'&&w.inici>buy.fi)[0];
+  const nbuy=W.filter(w=>w.tipus==='Compra'&&w.inici>sell.fi)[0];
+  const alert=ICC.addDays(sell.inici,-120);
+  const segs=[[buy.inici,buy.fi,'Buy window','var(--buy)','rgba(34,197,94,.22)'],[buy.fi,alert,'Bull market','var(--ink)','var(--s2)'],[alert,sell.inici,'Alert','var(--warn)','rgba(245,158,11,.18)'],[sell.inici,sell.fi,'Sell window','var(--sell)','rgba(239,68,68,.22)'],[sell.fi,nbuy.inici,'Bear market','var(--mut)','var(--s1)']];
+  const t0=Date.parse(buy.inici),t1=Date.parse(nbuy.inici),span=t1-t0;
+  const box=$('cyc');box.replaceChildren();
+  const bar=document.createElement('div');bar.className='bar';
+  for(const [a,b,l,c,bg] of segs){const s=document.createElement('div');s.className='seg';s.style.flex=String(Date.parse(b)-Date.parse(a));s.style.background=bg;s.style.color=c;s.textContent=(Date.parse(b)-Date.parse(a))/span>.09?l:'';s.title=l;bar.append(s)}
+  box.append(bar);
+  for(const s of bar.children) if(s.scrollWidth>s.clientWidth+1) s.textContent='';
+  const pos=Math.min(1,Math.max(0,(Date.now()-t0)/span));
+  const mk=document.createElement('div');mk.className='marker';mk.style.left=(100*pos)+'%';const ml=document.createElement('span');ml.textContent='Today';mk.append(ml);box.append(mk);
+  const ds=document.createElement('div');ds.className='dates';for(const d of [buy.inici,sell.inici,nbuy.inici]){const s=document.createElement('span');s.textContent=fm(d);ds.append(s)}box.append(ds);
+  const ph=$('phases');ph.replaceChildren();
+  const P=[['Buy window',fd(buy.inici)+' – '+fd(buy.fi),'c-buy'],['Sell alert from',fd(alert),'c-warn'],['Sell window',fd(sell.inici)+' – '+fd(sell.fi),'c-sell'],['Next buy window',fd(nbuy.inici)+' – '+fd(nbuy.fi),'c-buy']];
+  for(const [a,b,c] of P){const d=document.createElement('div');d.className='ph';const x=document.createElement('b');x.textContent=a;x.className=c;const y=document.createElement('span');y.textContent=b;d.append(x,y);ph.append(d)}
+}
+
+// ---------- chart ----------
+let range='futur';
+for(const b of document.querySelectorAll('[data-range]'))b.addEventListener('click',()=>{range=b.dataset.range;for(const o of document.querySelectorAll('[data-range]'))o.setAttribute('aria-pressed',String(o===b));drawChart()});
+const P=(s)=>new Date(s+'T00:00:00Z');
+function drawChart(){
+  if(!R||!window.d3)return;const el=$('chart-box');el.replaceChildren();
+  const rows=R.weekly.filter(r=>r.d>='2012-06-01').map(r=>({t:P(r.d),p:r.p,ma:r.ma,m:r.m,s:r.senyal,d:r.d}));
+  const last=rows[rows.length-1].t;
+  const x0=range==='tot'?rows[0].t:range==='2018'?P('2018-01-01'):P('2022-01-01');
+  const x1=range==='futur'?P('2030-06-01'):last;
+  const vis=rows.filter(r=>r.t>=x0);
+  const W=el.clientWidth-16||700,H=420,m={t:16,r:14,b:30,l:58};
+  const ys=vis.flatMap(r=>[r.p,r.ma]).filter(v=>v>0);if(range==='futur')ys.push(PROJ.hi*1.1);
+  const x=d3.scaleUtc([x0,x1],[m.l,W-m.r]);const y=d3.scaleLog([d3.min(ys)*0.85,d3.max(ys)*1.12],[H-m.b,m.t]);
+  const svg=d3.select(el).append('svg').attr('viewBox',`0 0 ${W} ${H}`).attr('height',H).attr('role','img').attr('aria-label','Weekly Bitcoin price on a log scale with the 200-week moving average and shaded signal zones');
+  const g=svg.append('g');
+  for(let i=0;i<vis.length;i++){const r=vis[i];const c=COL[r.s];if(!c)continue;const nx=i+1<vis.length?vis[i+1].t:new Date(+r.t+7*864e5);
+    g.append('rect').attr('x',x(r.t)).attr('y',m.t).attr('width',Math.max(1,x(nx)-x(r.t))).attr('height',H-m.b-m.t).style('fill',c).style('opacity',.16)}
+  if(range==='futur'){
+    for(const w of R.windows){const a=P(w.inici),b=P(w.fi);if(b<=last||a>x1)continue;const aa=a<last?last:a;
+      g.append('rect').attr('x',x(aa)).attr('y',m.t).attr('width',Math.max(1,x(b>x1?x1:b)-x(aa))).attr('height',H-m.b-m.t).style('fill',w.tipus==='Venda'?'var(--sell)':'var(--buy)').style('opacity',.1)}
+    if(R.venda){const cx=x(new Date((+P(R.venda.inici)+ +P(R.venda.fi))/2));
+      svg.append('line').attr('x1',cx).attr('x2',cx).attr('y1',y(PROJ.lo)).attr('y2',y(PROJ.hi)).style('stroke','var(--sell)').style('stroke-width',6).style('stroke-linecap','round');
+      svg.append('circle').attr('cx',cx).attr('cy',y(PROJ.base)).attr('r',6).style('fill','var(--bg)').style('stroke','var(--sell)').style('stroke-width',3);
+      svg.append('text').attr('x',cx-12).attr('y',y(PROJ.base)+4).attr('text-anchor','end').style('fill','var(--ink)').text('Projected top '+usd(PROJ.base))}
+    svg.append('line').attr('x1',x(last)).attr('x2',x(last)).attr('y1',m.t).attr('y2',H-m.b).style('stroke','var(--dim)').style('stroke-dasharray','3 3');
+    svg.append('text').attr('x',x(last)+6).attr('y',m.t+12).text('Today')}
+  const ty=y.ticks(8).filter(v=>[1,2,5].includes(+String(v)[0]));
+  svg.append('g').attr('class','grid').selectAll('line').data(ty).join('line').attr('x1',m.l).attr('x2',W-m.r).attr('y1',y).attr('y2',y);
+  svg.append('g').attr('transform',`translate(${m.l},0)`).call(d3.axisLeft(y).tickValues(ty).tickFormat(v=>'$'+(v>=1000?d3.format('~s')(v).replace('G','B'):v))).call(a=>a.select('.domain').remove()).call(a=>a.selectAll('.tick line').remove());
+  svg.append('g').attr('transform',`translate(0,${H-m.b})`).call(d3.axisBottom(x).ticks(Math.max(3,Math.floor(W/90))).tickFormat(d3.utcFormat('%Y')));
+  const ln=d3.line().x(r=>x(r.t));
+  svg.append('path').datum(vis.filter(r=>r.ma>0)).attr('d',ln.y(r=>y(r.ma))).style('fill','none').style('stroke','var(--hold)').style('stroke-width',1.6).style('stroke-dasharray','5 4');
+  svg.append('path').datum(vis).attr('d',ln.y(r=>y(r.p))).style('fill','none').style('stroke','var(--btc)').style('stroke-width',2);
+  const tip=document.createElement('div');tip.className='tip';tip.hidden=true;el.append(tip);
+  const dot=svg.append('circle').attr('r',4.5).style('fill','var(--btc)').style('display','none');const bis=d3.bisector(r=>r.t).center;
+  svg.on('pointermove',ev=>{const [mx]=d3.pointer(ev);const t=x.invert(mx);if(t>last){tip.hidden=true;dot.style('display','none');return}
+    const r=vis[bis(vis,t)];if(!r)return;dot.style('display',null).attr('cx',x(r.t)).attr('cy',y(r.p));
+    tip.replaceChildren();const add=(s,b)=>{const e=document.createElement(b?'b':'div');e.textContent=s;tip.append(e)};
+    add('Week of '+fd(r.d),1);add('Price '+usd(r.p));add(nf(2).format(r.m)+'× the 200-week MA');add('Signal: '+S[r.s].t);
+    tip.hidden=false;const px=x(r.t)+8,tw=tip.offsetWidth;tip.style.left=Math.max(0,px+14+tw>W?px-tw-14:px+14)+'px';tip.style.top=Math.max(0,y(r.p)-70)+'px'})
+   .on('pointerleave',()=>{tip.hidden=true;dot.style('display','none')});
+}
+new ResizeObserver(()=>{drawChart();if(R)drawCycle()}).observe($('chart-box'));
+
+$('share').addEventListener('click',()=>{
+  if(!R)return;const L=R.last;
+  const txt=`#Bitcoin cycle signal this week: ${S[L.senyal].t.toUpperCase()}\n\nBTC ${usd(R.lastDay.p)} · ${nf(2).format(L.m)}× its 200-week MA\nNext top window: ${R.venda?fm(R.venda.inici)+'–'+fm(R.venda.fi):'—'}\n\nLive signal 👇`;
+  window.open('https://twitter.com/intent/tweet?text='+encodeURIComponent(txt)+'&url='+encodeURIComponent(SITE),'_blank','noopener');
+});
+
+async function tick(){const sp=await spot();
+  if(sp){live=sp;$('live').className='pill on';$('live-t').textContent='Live · '+new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}
+  else{$('live').className='pill';$('live-t').textContent='Offline · last close'}
+  if(daily&&loadedFor!==todayUTC())daily=await loadDaily();
+  recompute()}
+(async()=>{try{hist=await getJSON('../data/historic.json');[daily,hv]=await Promise.all([loadDaily(),halvings()]);await tick();setInterval(tick,60000)}
+  catch(e){$('action').textContent='Could not load market data. Please try again in a few minutes.';console.error(e)}})();
+}
+</script>
+</body>
+</html>
