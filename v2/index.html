@@ -47,7 +47,7 @@ a{color:inherit}
 <header class="nav">
   <div class="w">
     <a class="brand" href="#top"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13" fill="none" stroke="#f7931a" stroke-width="2.6"/><path d="M16 7v9l6.5 3.8" stroke="#f7931a" stroke-width="2.6" fill="none" stroke-linecap="round"/></svg>BTC Cycle Signal</a>
-    <nav><a href="#plan">Plan</a><a href="#cycle">Cycle</a><a href="#chart">Chart</a><a href="#method">Method</a><a href="#record">Track record</a><span class="pill" id="live"><i></i><span id="live-t">Connecting…</span></span></nav>
+    <nav><a href="#plan">Plan</a><a href="#cycle">Cycle</a><a href="#chart">Chart</a><a href="#method">Method</a><a href="#record">Track record</a><a href="#simulator">Simulator</a><span class="pill" id="live"><i></i><span id="live-t">Connecting…</span></span></nav>
   </div>
 </header>
 
@@ -257,6 +257,56 @@ th{color:var(--mut);font-weight:500;font-size:13px}
 </section>
 
 <style>
+.sim-in{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end;margin-bottom:20px}
+.sim-in .inp{display:flex;align-items:center;background:var(--s1);border:1px solid var(--line);border-radius:10px;padding:0 14px;width:200px}
+.sim-in .inp span{color:var(--mut);font-size:18px}
+.sim-in input{width:100%;font:600 20px Sora,sans-serif;color:var(--ink);background:transparent;border:0;padding:10px 8px;min-height:48px;outline:none}
+.sim-in input::-webkit-outer-spin-button,.sim-in input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}.sim-in input[type=number]{-moz-appearance:textfield}
+.sim-in label{display:block;font-size:13px;color:var(--mut);margin-bottom:6px}
+.sim-res{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr);gap:16px}
+.sr{background:var(--s1);border:1px solid var(--line);border-radius:16px;padding:22px}
+.sr .k{font-size:13px;color:var(--mut)}
+.sr .v{font-family:Sora,sans-serif;font-size:clamp(28px,4vw,44px);font-weight:600;letter-spacing:-.02em;margin-top:4px}
+.sr.main{border-color:rgba(34,197,94,.45)}
+.sr.main .v{color:var(--buy)}
+.sr .x{font-size:15px;color:#c3cad6;margin-top:4px}
+.sim-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:16px;overflow:hidden;margin-top:16px}
+.sim-facts div{background:var(--bg);padding:14px 16px}
+.sim-facts b{display:block;font-family:Sora,sans-serif;font-size:19px;font-weight:600}
+.sim-facts span{font-size:13px;color:var(--mut)}
+.sim-chart{position:relative;margin-top:16px;background:var(--s1);border:1px solid var(--line);border-radius:16px;padding:8px;min-height:320px}
+.sim-chart svg{display:block;width:100%}
+.sim-chart text{fill:var(--mut);font-size:12px;font-family:Inter,sans-serif}
+.sim-chart .grid line{stroke:var(--line)}.sim-chart .domain,.sim-chart .tick line{stroke:var(--line)}
+.sim-note{font-size:13px;color:var(--mut);margin-top:12px;max-width:80ch}
+@media(max-width:860px){.sim-res{grid-template-columns:1fr}}
+</style>
+<section class="sec" id="simulator">
+  <div class="w">
+    <h2>What if you had followed it?</h2>
+    <p class="lead">Pick a cycle and an amount. The simulator buys through the buy window sized by intensity, holds, and sells through the sell window — exactly the rules shown above.</p>
+    <div class="sim-in">
+      <div><label for="sim-amt">Amount invested</label><div class="inp"><span>$</span><input id="sim-amt" type="number" inputmode="decimal" min="1" step="any" value="10000"></div></div>
+      <div><label>Cycle</label><div class="seg-c" role="group" aria-label="Cycle" id="sim-cyc">
+        <button type="button" data-c="0" aria-pressed="false">2015 → 2017</button>
+        <button type="button" data-c="1" aria-pressed="false">2018 → 2021</button>
+        <button type="button" data-c="2" aria-pressed="true">2022 → 2025</button>
+        <button type="button" data-c="3" aria-pressed="false">This cycle</button>
+      </div></div>
+    </div>
+    <div class="sim-res num">
+      <div class="sr main"><div class="k" id="s-k1">Following BTC Cycle Signal</div><div class="v" id="s-v1">—</div><div class="x" id="s-x1">—</div></div>
+      <div class="sr"><div class="k">Equal weekly buys and sells</div><div class="v" id="s-v2">—</div><div class="x" id="s-x2">—</div></div>
+      <div class="sr"><div class="k" id="s-k3">All in at the window start</div><div class="v" id="s-v3">—</div><div class="x" id="s-x3">—</div></div>
+    </div>
+    <div class="sim-facts num" id="s-facts"></div>
+    <div class="legend" style="margin-top:16px"><span><i style="background:var(--btc)"></i>Price</span><span><i style="background:var(--buy)"></i>Weekly buys</span><span><i style="background:var(--sell)"></i>Weekly sells (bar height = relative size of each order)</span></div>
+    <div class="sim-chart" id="s-chart" style="margin-top:8px"></div>
+    <p class="sim-note" id="s-note">The same rules apply to every cycle. The windows were derived from these same cycles, so treat past results as an illustration, not a promise. Fees and taxes are not included.</p>
+  </div>
+</section>
+
+<style>
 .out{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
 .box{background:var(--s1);border:1px solid var(--line);border-radius:16px;padding:24px}
 .box .k{font-size:13px;color:var(--mut)}
@@ -364,8 +414,9 @@ function render(){
   $('hv').textContent=fm(hv.next);$('hvd').textContent=nf(0).format(Math.max(0,Math.round((Date.parse(hv.next)-Date.now())/864e5)));
   $('o-win').textContent=R.venda?fm(R.venda.inici)+' – '+fm(R.venda.fi):'—';
   $('upd').textContent='Updated '+new Date().toLocaleString('en-GB',{dateStyle:'medium',timeStyle:'short'})+(dailySrc?` · Recent daily closes: ${dailySrc}`:'');
-  renderIntensity();drawCycle();drawChart();
+  renderIntensity();drawCycle();drawChart();if(!simDrawn){drawSim();simDrawn=true}
 }
+let simDrawn=false;
 const PH={buy:'Buy intensity',deep:'Buy intensity',sell:'Sell intensity',alert:'Sell alert',wait:'Intensity','sell-unconfirmed':'Intensity',none:'Intensity'};
 function renderIntensity(){
   const I=R.intensity,col=(I.phase==='sell')?'var(--sell)':(I.phase==='buy'||I.phase==='deep')?'var(--buy)':'var(--warn)';
@@ -397,6 +448,45 @@ function renderPlan(){
 }
 $('cap').addEventListener('input',renderPlan);
 
+
+// ---------- simulator ----------
+let simC=2;
+for(const b of document.querySelectorAll('#sim-cyc button'))b.addEventListener('click',()=>{simC=+b.dataset.c;for(const o of document.querySelectorAll('#sim-cyc button'))o.setAttribute('aria-pressed',String(o===b));drawSim()});
+$('sim-amt').addEventListener('input',drawSim);
+function drawSim(){
+  if(!R)return;
+  const amt=parseFloat($('sim-amt').value);if(!(amt>0))return;
+  const buys=R.windows.filter(w=>w.tipus==='Compra'&&w.inici>'2014-01-01'&&w.inici<=R.last.label);
+  const bw=buys[Math.min(simC,buys.length-1)];if(!bw)return;
+  const a=ICC.simulate(R.weekly,R.windows,amt,bw,'icc'),e=ICC.simulate(R.weekly,R.windows,amt,bw,'equal');
+  const l=ICC.lumpSum(R.weekly,amt,a.start,a.end);
+  const mult=(v)=>nf(v>=10?1:2).format(v/amt)+'×';
+  const live=!a.done;
+  $('s-k1').textContent=live?'Following the signal · value today':'Following BTC Cycle Signal';
+  $('s-v1').textContent=usd(a.final);$('s-x1').textContent=live?`${nf(4).format(a.btc)} BTC + ${usd(a.cash)} still to invest`:`${mult(a.final)} your money · ${nf(1).format(100*(a.final/e.final-1))}% more than equal tranches`;
+  $('s-v2').textContent=usd(e.final);$('s-x2').textContent=live?`${nf(4).format(e.btc)} BTC + ${usd(e.cash)} still to invest`:mult(e.final)+' your money';
+  $('s-k3').textContent=live?'All in at the window start · value today':'All in at the window start, all out at the end';
+  $('s-v3').textContent=usd(l);$('s-x3').textContent=mult(l)+' your money';
+  const dd2=(s)=>fd(s>R.lastDay.d?R.lastDay.d:s);const F=[[live?'Buying so far':'Buying',dd2(a.start)+' → '+dd2(a.trades.filter(t=>t.side==='buy').slice(-1)[0].d)],['Average buy price',usd(a.avgBuy)],['Bitcoin bought',nf(4).format(a.btcBought)+' BTC']];
+  if(a.done)F.push(['Selling',fd(a.sellWin.inici)+' → '+fd(a.end)],['Average sell price',usd(a.avgSell)]);
+  else F.push(['Sell window',a.sellWin?fd(a.sellWin.inici)+' → '+fd(a.sellWin.fi):'—']);
+  const fx=$('s-facts');fx.replaceChildren();for(const [k,v] of F){const d=document.createElement('div');const b=document.createElement('b');b.textContent=v;const s=document.createElement('span');s.textContent=k;d.append(b,s);fx.append(d)}
+  // chart
+  const el=$('s-chart');el.replaceChildren();if(!window.d3)return;
+  const rows=R.weekly.filter(r=>r.label>=ICC.addDays(a.start,-28)&&r.label<=ICC.addDays(a.end,28)).map(r=>({t:P(r.d),p:r.p,label:r.label}));
+  const W2=el.clientWidth-16||700,H2=320,m={t:14,r:14,b:28,l:58},bh=70;
+  const x=d3.scaleUtc(d3.extent(rows,r=>r.t),[m.l,W2-m.r]);
+  const y=d3.scaleLog(d3.extent(rows,r=>r.p).map((v,i)=>i?v*1.1:v*0.9),[H2-m.b-bh-8,m.t]);
+  const mB=d3.max(a.trades.filter(t=>t.side==='buy'),t=>t.usd)||1,mS=d3.max(a.trades.filter(t=>t.side==='sell'),t=>t.usd)||1;const yb=(t)=>bh*t.usd/(t.side==='buy'?mB:mS);
+  const svg=d3.select(el).append('svg').attr('viewBox',`0 0 ${W2} ${H2}`).attr('height',H2).attr('role','img').attr('aria-label','Price during the cycle with weekly buy and sell amounts');
+  const ty=y.ticks(6).filter(v=>[1,2,5].includes(+String(v)[0]));
+  svg.append('g').attr('class','grid').selectAll('line').data(ty).join('line').attr('x1',m.l).attr('x2',W2-m.r).attr('y1',y).attr('y2',y);
+  svg.append('g').attr('transform',`translate(${m.l},0)`).call(d3.axisLeft(y).tickValues(ty).tickFormat(v=>'$'+(v>=1000?d3.format('~s')(v):v))).call(g=>g.select('.domain').remove()).call(g=>g.selectAll('.tick line').remove());
+  svg.append('g').attr('transform',`translate(0,${H2-m.b})`).call(d3.axisBottom(x).ticks(Math.max(3,Math.floor(W2/110))).tickFormat(d3.utcFormat('%b %Y')));
+  const bw2=Math.max(2,(x(P('2020-01-08'))-x(P('2020-01-01')))*0.7);
+  svg.append('g').selectAll('rect').data(a.trades).join('rect').attr('x',t=>x(P(t.d))-bw2/2).attr('width',bw2).attr('y',t=>H2-m.b-yb(t)).attr('height',t=>yb(t)).style('fill',t=>t.side==='buy'?'var(--buy)':'var(--sell)').style('opacity',.85);
+  svg.append('path').datum(rows).attr('d',d3.line().x(r=>x(r.t)).y(r=>y(r.p))).style('fill','none').style('stroke','var(--btc)').style('stroke-width',2);
+}
 // ---------- cycle timeline ----------
 function drawCycle(){
   const W=R.windows,today=todayUTC();
@@ -463,7 +553,7 @@ function drawChart(){
     tip.hidden=false;const px=x(r.t)+8,tw=tip.offsetWidth;tip.style.left=Math.max(0,px+14+tw>W?px-tw-14:px+14)+'px';tip.style.top=Math.max(0,y(r.p)-70)+'px'})
    .on('pointerleave',()=>{tip.hidden=true;dot.style('display','none')});
 }
-new ResizeObserver(()=>{drawChart();if(R)drawCycle()}).observe($('chart-box'));
+new ResizeObserver(()=>{drawChart();if(R){drawCycle();drawSim()}}).observe($('chart-box'));
 
 $('share').addEventListener('click',()=>{
   if(!R)return;const L=R.last;

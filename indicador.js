@@ -125,6 +125,41 @@
     return { phase: 'none', mult: 0, frac: 0, level: 0 };
   }
 
+  // ---- Simulador d'un cicle: compra per intensitat a la finestra de compra, venda en campana a la de venda ----
+  function simulate(wk, W, amount, buyWin, mode) {
+    const byLabel = new Map(wk.map((r) => [r.label, r]));
+    const sellWin = W.filter((w) => w.tipus === 'Venda' && w.inici > buyWin.fi)[0];
+    const lastLabel = wk[wk.length - 1].label;
+    const bDays = sundays(buyWin.inici, buyWin.fi).filter((d) => byLabel.has(d));
+    const sDays = sellWin ? sundays(sellWin.inici, sellWin.fi).filter((d) => byLabel.has(d)) : [];
+    let cash = amount, btc = 0; const trades = [];
+    const nB = sundays(buyWin.inici, buyWin.fi).length;
+    bDays.forEach((d, j) => {
+      const r = byLabel.get(d), left = nB - j; let amt = 0;
+      if (mode === 'equal') amt = left <= 1 ? cash : cash / left;
+      else if (r.m <= M_BUY) amt = left <= 1 ? cash : Math.min(cash, cash * buyWeight(r.m, r.dd) / left);
+      else if (left <= 1) amt = cash;
+      if (amt > 0) { btc += amt / r.p; cash -= amt; trades.push({ d, side: 'buy', usd: amt, btc: amt / r.p, p: r.p }); }
+    });
+    const done = sDays.length > 0 && sundays(sellWin.inici, sellWin.fi).length === sDays.length;
+    if (sDays.length) {
+      const all = sundays(sellWin.inici, sellWin.fi), c = (toMs(sellWin.inici) + toMs(sellWin.fi)) / 2, half = (toMs(sellWin.fi) - toMs(sellWin.inici)) / 2;
+      const wts = all.map((d) => mode === 'equal' ? 1 : 2 * (1 - Math.abs((toMs(d) - c) / half)) + 0.05);
+      sDays.forEach((d, j) => {
+        const r = byLabel.get(d); if (mode !== 'equal' && !(r.m >= M_BULL) && j < all.length - 1) return;
+        const rem = wts.slice(j).reduce((a, b) => a + b, 0); const q = j >= all.length - 1 ? btc : btc * wts[j] / rem;
+        if (q > 0) { cash += q * r.p; btc -= q; trades.push({ d, side: 'sell', usd: q * r.p, btc: q, p: r.p }); }
+      });
+    }
+    const end = done ? sDays[sDays.length - 1] : lastLabel, pEnd = byLabel.get(end).p;
+    const bought = trades.filter((t) => t.side === 'buy'), sold = trades.filter((t) => t.side === 'sell');
+    const sum = (a, k) => a.reduce((x, t) => x + t[k], 0);
+    return { sellWin, done, end, final: cash + btc * pEnd, cash, btc, trades,
+      avgBuy: sum(bought, 'usd') / sum(bought, 'btc'), avgSell: sold.length ? sum(sold, 'usd') / sum(sold, 'btc') : NaN,
+      btcBought: sum(bought, 'btc'), start: bDays[0] };
+  }
+  function lumpSum(wk, amount, start, end) { const by = new Map(wk.map((r) => [r.label, r])); return amount / by.get(start).p * by.get(end).p; }
+
   function compute(hist, extra, halvings) {
     const daily = addMA(buildDaily(hist, extra));
     const W = windows(halvings);
@@ -138,7 +173,7 @@
       mayer: lastDay.p / lastDay.ma200d, intensity: intensity(wk, W) };
   }
 
-  const api = { compute, windows, state, clock, weekly, intensity, buyWeight, sundays, buildDaily, addMA, addDays, toMs, toStr, KNOWN_HALVINGS,
+  const api = { compute, windows, state, clock, weekly, intensity, simulate, lumpSum, buyWeight, sundays, buildDaily, addMA, addDays, toMs, toStr, KNOWN_HALVINGS,
     PARAMS: { PEAK_OFF, BOT_OFF, SELL_W, BUY_W, ALERT_DAYS, M_BULL, M_BUY, M_STRONG, M_DEEP } };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.ICC = api;
 })(typeof window !== 'undefined' ? window : globalThis);
