@@ -93,19 +93,52 @@
     return val;
   }
 
+  // ---- Intensitat dins de cada fase ----
+  // Compra: pes = (0,25 / (M · dd))^3, limitat a [0, 4], on M = preu / MA 200 setmanes i dd = preu / màxim històric setmanal.
+  // Tram de la setmana = capital pendent × min(1, pes / setmanes que queden en la finestra).
+  // Venda: pes triangular centrat en el pic esperat, 2·(1 − |t|) + 0,05; tram = BTC pendent × pes / suma dels pesos que queden.
+  const BUY_C = 0.25, BUY_K = 3, BUY_CAP = 4, DEEP_FRAC = 0.25;
+  function sundays(from, to) { const out = []; let d = from; const dow = new Date(toMs(d)).getUTCDay(); d = addDays(d, (7 - dow) % 7); while (d <= to) { out.push(d); d = addDays(d, 7); } return out; }
+  function buyWeight(M, dd) { const w = Math.pow(BUY_C / (M * dd), BUY_K); return Math.max(0, Math.min(BUY_CAP, w)); }
+  function intensity(wk, W) {
+    const last = wk[wk.length - 1], t = last.label, M = last.m, dd = last.dd;
+    const inW = (tipus) => W.find((w) => w.tipus === tipus && w.inici <= t && t <= w.fi);
+    const sell = inW('Venda');
+    if (sell) {
+      if (!(M >= M_BULL)) return { phase: 'sell-unconfirmed', mult: 0, frac: 0, level: 0 };
+      const days = sundays(sell.inici, sell.fi), c = (toMs(sell.inici) + toMs(sell.fi)) / 2, half = (toMs(sell.fi) - toMs(sell.inici)) / 2;
+      const wts = days.map((d) => 2 * (1 - Math.abs((toMs(d) - c) / half)) + 0.05);
+      const j = Math.max(0, days.indexOf(t)); const rem = wts.slice(j).reduce((a, b) => a + b, 0);
+      const frac = j >= days.length - 1 ? 1 : wts[j] / rem;
+      return { phase: 'sell', mult: wts[j], frac, weeksLeft: days.length - j, last: j >= days.length - 1, level: Math.max(1, Math.round(10 * Math.min(1, wts[j] / 2.05))), window: sell };
+    }
+    const alert = W.find((w) => w.tipus === 'Venda' && addDays(w.inici, -ALERT_DAYS) <= t && t < w.inici);
+    if (alert) return { phase: 'alert', mult: 0, frac: 0, level: 0, window: alert, daysTo: Math.round((toMs(alert.inici) - toMs(t)) / DAY) };
+    const buy = inW('Compra');
+    if (buy) {
+      if (!(M <= M_BUY)) return { phase: 'wait', mult: 0, frac: 0, level: 0, window: buy };
+      const days = sundays(buy.inici, buy.fi); const j = Math.max(0, days.indexOf(t)); const left = days.length - j;
+      const mult = buyWeight(M, dd); const frac = left <= 1 ? 1 : Math.min(1, mult / left);
+      return { phase: 'buy', mult, frac, weeksLeft: left, last: left <= 1, level: Math.max(1, Math.round(10 * Math.log(mult / 0.125) / Math.log(32))), window: buy };
+    }
+    if (M <= M_DEEP) return { phase: 'deep', mult: 1, frac: DEEP_FRAC, level: 8 };
+    return { phase: 'none', mult: 0, frac: 0, level: 0 };
+  }
+
   function compute(hist, extra, halvings) {
     const daily = addMA(buildDaily(hist, extra));
     const W = windows(halvings);
-    const wk = weekly(daily).map((r) => ({ ...r, senyal: state(r.label, r.m, W), rellotge: clock(r.label, halvings) }));
+    let ath = 0;
+    const wk = weekly(daily).map((r) => { ath = Math.max(ath, r.p); return { ...r, ath, dd: r.p / ath, senyal: state(r.label, r.m, W), rellotge: clock(r.label, halvings) }; });
     const last = wk[wk.length - 1];
     const lastDay = daily[daily.length - 1];
     const peakCycle = Math.max(...daily.filter((r) => r.d >= KNOWN_HALVINGS[3]).map((r) => r.p));
     const nextOf = (t) => W.filter((w) => w.tipus === t && w.fi >= last.d)[0];
     return { daily, weekly: wk, windows: W, last, lastDay, peakCycle, compra: nextOf('Compra'), venda: nextOf('Venda'),
-      mayer: lastDay.p / lastDay.ma200d };
+      mayer: lastDay.p / lastDay.ma200d, intensity: intensity(wk, W) };
   }
 
-  const api = { compute, windows, state, clock, weekly, buildDaily, addMA, addDays, toMs, toStr, KNOWN_HALVINGS,
+  const api = { compute, windows, state, clock, weekly, intensity, buyWeight, sundays, buildDaily, addMA, addDays, toMs, toStr, KNOWN_HALVINGS,
     PARAMS: { PEAK_OFF, BOT_OFF, SELL_W, BUY_W, ALERT_DAYS, M_BULL, M_BUY, M_STRONG, M_DEEP } };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.ICC = api;
 })(typeof window !== 'undefined' ? window : globalThis);

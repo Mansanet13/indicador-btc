@@ -47,7 +47,7 @@ a{color:inherit}
 <header class="nav">
   <div class="w">
     <a class="brand" href="#top"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13" fill="none" stroke="#f7931a" stroke-width="2.6"/><path d="M16 7v9l6.5 3.8" stroke="#f7931a" stroke-width="2.6" fill="none" stroke-linecap="round"/></svg>BTC Cycle Signal</a>
-    <nav><a href="#cycle">Cycle</a><a href="#chart">Chart</a><a href="#method">Method</a><a href="#record">Track record</a><span class="pill" id="live"><i></i><span id="live-t">Connecting…</span></span></nav>
+    <nav><a href="#plan">Plan</a><a href="#cycle">Cycle</a><a href="#chart">Chart</a><a href="#method">Method</a><a href="#record">Track record</a><span class="pill" id="live"><i></i><span id="live-t">Connecting…</span></span></nav>
   </div>
 </header>
 
@@ -61,6 +61,13 @@ a{color:inherit}
 .btn{display:inline-flex;align-items:center;gap:8px;min-height:46px;padding:0 18px;border-radius:10px;font:600 15px Inter,sans-serif;text-decoration:none;border:1px solid var(--line);color:var(--ink);background:var(--s2);cursor:pointer}
 .btn.p{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .btn:focus-visible{outline:3px solid var(--btc);outline-offset:2px}
+.int{margin-top:22px;max-width:520px}
+.int-top{display:flex;justify-content:space-between;align-items:baseline;font-size:14px;color:var(--mut)}
+.int-v{font-family:Sora,sans-serif;font-size:20px;font-weight:600;color:var(--ink)}
+.int-bar{display:grid;grid-template-columns:repeat(10,1fr);gap:4px;margin:8px 0 10px}
+.int-bar i{height:10px;border-radius:3px;background:var(--s2)}
+.int-t{margin:0;font-size:15px;color:#c9d0dc}
+.int-t b{color:var(--ink)}
 .price-card{background:var(--s1);border:1px solid var(--line);border-radius:16px;padding:24px}
 .price-card .l{font-size:13px;color:var(--mut)}
 .price-card .p{font-family:Sora,sans-serif;font-size:clamp(40px,6vw,58px);font-weight:600;letter-spacing:-.03em;margin:4px 0 2px}
@@ -75,6 +82,11 @@ a{color:inherit}
       <p class="eyebrow">This week's signal · <span id="wk">—</span></p>
       <div class="sig" id="sig">…</div>
       <p class="action" id="action">Loading live market data.</p>
+      <div class="int" id="int">
+        <div class="int-top"><span class="int-l" id="int-l">Intensity</span><span class="int-v" id="int-v">—</span></div>
+        <div class="int-bar" id="int-bar" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <p class="int-t" id="int-t">—</p>
+      </div>
       <div class="cta">
         <button class="btn p" type="button" id="share">Share on X</button>
         <a class="btn" href="#method">How it works</a>
@@ -115,6 +127,42 @@ a{color:inherit}
     <p class="lead">Bitcoin has moved in four-year cycles set by the halving. The signal acts only in two windows: around the expected cycle low, and around the expected cycle top.</p>
     <div class="cyc" id="cyc"></div>
     <div class="phases" id="phases"></div>
+  </div>
+</section>
+
+<style>
+.plan{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.plan .box2{background:var(--s1);border:1px solid var(--line);border-radius:16px;padding:24px}
+.plan label{display:block;font-size:14px;color:var(--mut);margin-bottom:8px}
+.plan .inp{display:flex;align-items:center;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:0 14px}
+.plan .inp span{color:var(--mut);font-size:18px}
+.plan input{flex:1;font:600 22px Sora,sans-serif;color:var(--ink);background:transparent;border:0;padding:12px 8px;min-height:52px;outline:none}
+.plan .inp:focus-within{border-color:var(--btc)}
+.plan input::-webkit-outer-spin-button,.plan input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}.plan input[type=number]{-moz-appearance:textfield}
+.plan .res{font-family:Sora,sans-serif;font-size:clamp(30px,4vw,40px);font-weight:600;letter-spacing:-.02em}
+.plan .res-s{color:#c3cad6;margin:8px 0 0}
+.plan .sch{display:flex;align-items:flex-end;gap:3px;height:64px;margin-top:18px}
+.plan .sch i{flex:1;border-radius:3px 3px 0 0;background:var(--s2)}
+.plan .sch i.now{background:var(--ink)}
+.plan small{display:block;color:var(--mut);font-size:13px;margin-top:8px}
+@media(max-width:760px){.plan{grid-template-columns:1fr}}
+</style>
+<section class="sec" id="plan">
+  <div class="w">
+    <h2>Size this week's order</h2>
+    <p class="lead">Intensity turns the signal into an amount. Enter the budget you still plan to put into Bitcoin this cycle — or, once the sell window opens, the Bitcoin you still hold — and get this week's order.</p>
+    <div class="plan">
+      <div class="box2">
+        <label for="cap" id="cap-l">Remaining Bitcoin budget</label>
+        <div class="inp"><span id="cap-u">$</span><input id="cap" type="number" inputmode="decimal" min="0" step="any" placeholder="10000"></div>
+        <small id="cap-n">Stored only in this browser.</small>
+      </div>
+      <div class="box2">
+        <div class="k" style="font-size:13px;color:var(--mut)" id="res-k">This week</div>
+        <div class="res num" id="res">—</div>
+        <p class="res-s" id="res-s">—</p>
+      </div>
+    </div>
   </div>
 </section>
 
@@ -167,7 +215,7 @@ a{color:inherit}
     <div class="steps">
       <div class="step"><div class="n">01 · Timing</div><h3>The halving clock</h3><p>The last three cycle tops came 525–546 days after a halving, and cycle lows about 520 days before the next one. Those dates define a buy window and a sell window.</p></div>
       <div class="step"><div class="n">02 · Value</div><h3>The 200-week average</h3><p>Price divided by its 200-week moving average tells how stretched the market is. Cycle lows have formed at or below it; real bull markets push well above it.</p></div>
-      <div class="step"><div class="n">03 · Execution</div><h3>Weekly tranches</h3><p>Nobody times the exact day. Inside a window, the signal buys or sells a little every week, so the average price lands close to the turn.</p></div>
+      <div class="step"><div class="n">03 · Execution</div><h3>Intensity-sized tranches</h3><p>Nobody times the exact day, so the signal acts every week inside a window. Buys grow the cheaper Bitcoin is against its 200-week average and its all-time high; sells peak around the most likely top date.</p></div>
     </div>
     <div class="rules">
       <div class="rule"><b class="c-buy">Strong buy</b><span>Buy window and price ≤ 1.0× the 200-week MA, or below 0.8× at any time</span></div>
@@ -197,9 +245,9 @@ th{color:var(--mut);font-weight:500;font-size:13px}
     <h2>Track record</h2>
     <p class="lead">Simulated weekly since June 2012 with the rules above. Past cycles don't guarantee future ones, so the out-of-sample figure is the one to trust.</p>
     <div class="stats">
-      <div class="stat"><div class="big">4.2×</div><p>Times the return of buy-and-hold, out of sample since 2019</p><small>Windows computed only from cycles known at the time. Full backtest since 2012: 40×.</small></div>
-      <div class="stat"><div class="big c-sell">91%</div><p>Of the 2025 cycle top captured on average when selling, out of sample</p><small>Top: $124,824 (Oct 2025). In 2021: 60% out of sample, 82% in the full backtest.</small></div>
-      <div class="stat"><div class="big c-buy">1.28×</div><p>Of the 2022 cycle low paid on average when buying, out of sample</p><small>Low: $15,758 (Nov 2022). The current cycle's low is still forming.</small></div>
+      <div class="stat"><div class="big">4.6×</div><p>Times the return of buy-and-hold, out of sample since 2019</p><small>Windows computed only from cycles known at the time. Full backtest since 2012: 55×.</small></div>
+      <div class="stat"><div class="big c-sell">92%</div><p>Of the 2025 cycle top captured on average when selling, out of sample</p><small>Top: $124,824 (Oct 2025). In 2021: 60% out of sample, 85% in the full backtest.</small></div>
+      <div class="stat"><div class="big c-buy">3–26%</div><p>Less paid than equal weekly buys, in every past buy window</p><small>That's the effect of intensity sizing. 2022: 1.28× the cycle low out of sample, vs 1.42× with equal tranches.</small></div>
     </div>
     <div class="scroll"><table>
       <thead><tr><th>Cycle · full backtest</th><th>Top</th><th>Avg. sell</th><th>% of top</th><th>Low</th><th>Avg. buy</th><th>× low</th></tr></thead>
@@ -251,7 +299,7 @@ th{color:var(--mut);font-weight:500;font-size:13px}
 <script>
 {
 const SITE='https://mansanet13.github.io/indicador-btc/';
-const BT=[["2017",19641,12500,64,3185,3917,1.23],["2021",67542,55629,82,15758,20032,1.27],["2025",124824,112754,90,null,null,null]];
+const BT=[["2017",19641,13818,70,3185,3567,1.12],["2021",67542,57472,85,15758,19878,1.26],["2025",124824,114158,91,null,null,null]];
 const PROJ={lo:140000,base:165000,hi:200000};
 const $=(id)=>document.getElementById(id);
 const nf=(d)=>new Intl.NumberFormat('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
@@ -316,8 +364,38 @@ function render(){
   $('hv').textContent=fm(hv.next);$('hvd').textContent=nf(0).format(Math.max(0,Math.round((Date.parse(hv.next)-Date.now())/864e5)));
   $('o-win').textContent=R.venda?fm(R.venda.inici)+' – '+fm(R.venda.fi):'—';
   $('upd').textContent='Updated '+new Date().toLocaleString('en-GB',{dateStyle:'medium',timeStyle:'short'})+(dailySrc?` · Recent daily closes: ${dailySrc}`:'');
-  drawCycle();drawChart();
+  renderIntensity();drawCycle();drawChart();
 }
+const PH={buy:'Buy intensity',deep:'Buy intensity',sell:'Sell intensity',alert:'Sell alert',wait:'Intensity','sell-unconfirmed':'Intensity',none:'Intensity'};
+function renderIntensity(){
+  const I=R.intensity,col=(I.phase==='sell')?'var(--sell)':(I.phase==='buy'||I.phase==='deep')?'var(--buy)':'var(--warn)';
+  $('int-l').textContent=PH[I.phase];
+  $('int-v').textContent=I.level+'/10';
+  [...$('int-bar').children].forEach((e,i)=>{e.style.background=i<I.level?col:''});
+  const t=$('int-t');t.replaceChildren();
+  const add=(s,b)=>{const e=document.createElement(b?'b':'span');e.textContent=s;t.append(e)};
+  if((I.phase==='buy'||I.phase==='sell')&&I.last){add('Last week of the window: '+(I.phase==='buy'?'invest the rest of your Bitcoin budget.':'sell the rest of the Bitcoin you planned to sell.'))}
+  else if(I.phase==='buy'){add('This week: invest ');add(nf(1).format(100*I.frac)+'%',1);add(' of your remaining Bitcoin budget — '+nf(2).format(I.mult)+'× a normal tranche, with '+I.weeksLeft+' weeks left in the window.')}
+  else if(I.phase==='deep'){add('Deep value outside the window: invest ');add('25%',1);add(' of your remaining Bitcoin budget this week.')}
+  else if(I.phase==='sell'){add('This week: sell ');add(nf(1).format(100*I.frac)+'%',1);add(' of the Bitcoin you still hold, with '+I.weeksLeft+' weeks left in the window.')}
+  else if(I.phase==='alert'){add('The sell window opens in ');add(I.daysTo+' days',1);add('. No selling yet — get your exit plan ready.')}
+  else if(I.phase==='wait'){add('Buy window open, but price is above 1.3× its 200-week average. No buying this week.')}
+  else if(I.phase==='sell-unconfirmed'){add('Sell window open, but no bull market to confirm it. Hold.')}
+  else{add('No action this week.')}
+  renderPlan();
+}
+function renderPlan(){
+  if(!R)return;const I=R.intensity,sell=I.phase==='sell',buy=I.phase==='buy'||I.phase==='deep';
+  $('cap-l').textContent=sell?'Bitcoin you still hold to sell':'Remaining Bitcoin budget';
+  $('cap-u').textContent=sell?'₿':'$';$('cap').placeholder=sell?'0.5':'10000';
+  const v=parseFloat($('cap').value);const P=R.lastDay.p;
+  try{localStorage.setItem('bcs-cap-'+(sell?'btc':'usd'),$('cap').value)}catch(e){}
+  if(!(buy||sell)){$('res').textContent='No order';$('res-s').textContent=I.phase==='alert'?'Selling starts when the sell window opens.':'Nothing to buy or sell this week.';return}
+  if(!(v>0)){$('res').textContent=sell?nf(1).format(100*I.frac)+'% of your BTC':nf(1).format(100*I.frac)+'% of your capital';$('res-s').textContent='Enter an amount to see it in '+(sell?'BTC':'dollars')+'.';return}
+  if(buy){const a=v*I.frac;$('res').textContent='Buy '+usd(a);$('res-s').textContent='≈ '+nf(5).format(a/P)+' BTC at '+usd(P)+'. Recalculate next week with what you have left.'}
+  else{const q=v*I.frac;$('res').textContent='Sell '+nf(4).format(q)+' BTC';$('res-s').textContent='≈ '+usd(q*P)+' at '+usd(P)+'. Recalculate next week with what you have left.'}
+}
+$('cap').addEventListener('input',renderPlan);
 
 // ---------- cycle timeline ----------
 function drawCycle(){
@@ -398,6 +476,7 @@ async function tick(){const sp=await spot();
   else{$('live').className='pill';$('live-t').textContent='Offline · last close'}
   if(daily&&loadedFor!==todayUTC())daily=await loadDaily();
   recompute()}
+try{const s=localStorage.getItem('bcs-cap-usd');if(s)$('cap').value=s}catch(e){}
 (async()=>{try{hist=await getJSON('../data/historic.json');[daily,hv]=await Promise.all([loadDaily(),halvings()]);await tick();setInterval(tick,60000)}
   catch(e){$('action').textContent='Could not load market data. Please try again in a few minutes.';console.error(e)}})();
 }
