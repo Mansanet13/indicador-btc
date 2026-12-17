@@ -20,3 +20,14 @@ No cal servidor ni manteniment: GitHub Pages la publica gratis.
 **Backtest 2012–2026:** 40 vegades el resultat de comprar i mantenir. Des de 2019, calculant les finestres només amb cicles anteriors, 4,2 vegades.
 
 No és assessorament financer.
+
+## Dades de dominància
+
+Cada dia a les 01:17 UTC, l'acció `Update BTC dominance` (`.github/workflows/update-dominance.yml`) demana a CoinGecko la capitalització de BTC i de 18 altcoins grans. Afig la dominància del dia a `data/dominance.json` de la branca `gh-pages`.
+
+## Publicar canvis
+
+La web es publica des de `gh-pages`, que també rep els commits diaris de l'acció. Per a publicar, fusiona `main` dins de `gh-pages` en lloc de sobreescriure-la:
+
+    git fetch origin gh-pages
+    git checkout -B deploy origin/gh-pages && git merge main && git push origin deploy:gh-pages
