@@ -160,6 +160,26 @@
   }
   function lumpSum(wk, amount, start, end) { const by = new Map(wk.map((r) => [r.label, r])); return amount / by.get(start).p * by.get(end).p; }
 
+  // ---- Altseason: finestra (halving + 180 → +560 dies) i dominància de BTC per davall de la seua mitjana de 20 setmanes ----
+  const ALT_FROM = 180, ALT_TO = 560, ALT_MA = 20;
+  const ALT_SUPPLY = {"ETH": 121721391, "XRP": 99985591643, "LTC": 77202054, "BCH": 20038279, "ADA": 36535875475, "DOGE": 154363863063, "BNB": 134785012, "TRX": 94804720741, "LINK": 1000000000, "DOT": 1685012654, "XLM": 104756688844, "ETC": 156875687, "UNI": 1000000000, "BTC": 20033382, "SOL": 595652452, "AVAX": 422275285, "ATOM": 390934203, "POL": 10667123691}; // oferta en circulació (Coin Metrics, maig 2026; SOL, AVAX, ATOM i POL de CoinPaprika, des. 2026)
+  function altWindows(halvings) { return halvings.map((h) => ({ halving: h, inici: addDays(h, ALT_FROM), fi: addDays(h, ALT_TO) })); }
+  function weeklyLast(start, values) { // diari -> setmanal (diumenge)
+    const out = []; let t = toMs(start);
+    for (const v of values) { const d = toStr(t); const dow = new Date(t).getUTCDay(); const label = addDays(d, (7 - dow) % 7);
+      if (out.length && out[out.length - 1].label === label) { out[out.length - 1].D = v; out[out.length - 1].d = d; } else out.push({ label, d, D: v }); t += DAY; }
+    return out;
+  }
+  function altSeries(weeks, halvings) {
+    const AW = altWindows(halvings);
+    return weeks.map((w, i) => {
+      const win = AW.find((a) => a.inici <= w.label && w.label <= a.fi);
+      const sl = weeks.slice(Math.max(0, i - ALT_MA + 1), i + 1); const ma = i >= ALT_MA - 1 ? sl.reduce((a, b) => a + b.D, 0) / sl.length : NaN;
+      const on = !!win && w.D < ma;
+      return { ...w, ma, inWin: !!win, on, state: !win ? 'closed' : on ? 'on' : 'wait' };
+    });
+  }
+
   function compute(hist, extra, halvings) {
     const daily = addMA(buildDaily(hist, extra));
     const W = windows(halvings);
@@ -173,7 +193,7 @@
       mayer: lastDay.p / lastDay.ma200d, intensity: intensity(wk, W) };
   }
 
-  const api = { compute, windows, state, clock, weekly, intensity, simulate, lumpSum, buyWeight, sundays, buildDaily, addMA, addDays, toMs, toStr, KNOWN_HALVINGS,
+  const api = { compute, windows, state, clock, weekly, intensity, simulate, lumpSum, altWindows, weeklyLast, altSeries, ALT_SUPPLY, ALT_FROM, ALT_TO, ALT_MA, buyWeight, sundays, buildDaily, addMA, addDays, toMs, toStr, KNOWN_HALVINGS,
     PARAMS: { PEAK_OFF, BOT_OFF, SELL_W, BUY_W, ALERT_DAYS, M_BULL, M_BUY, M_STRONG, M_DEEP } };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.ICC = api;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -47,7 +47,7 @@ a{color:inherit}
 <header class="nav">
   <div class="w">
     <a class="brand" href="#top"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13" fill="none" stroke="#f7931a" stroke-width="2.6"/><path d="M16 7v9l6.5 3.8" stroke="#f7931a" stroke-width="2.6" fill="none" stroke-linecap="round"/></svg>BTC Cycle Signal</a>
-    <nav><a href="#plan">Plan</a><a href="#cycle">Cycle</a><a href="#chart">Chart</a><a href="#method">Method</a><a href="#record">Track record</a><a href="#simulator">Simulator</a><span class="pill" id="live"><i></i><span id="live-t">Connecting…</span></span></nav>
+    <nav><a href="#plan">Plan</a><a href="#cycle">Cycle</a><a href="#chart">Chart</a><a href="#simulator">Simulator</a><a href="#altseason">Altseason</a><span class="pill" id="live"><i></i><span id="live-t">Connecting…</span></span></nav>
   </div>
 </header>
 
@@ -307,6 +307,57 @@ th{color:var(--mut);font-weight:500;font-size:13px}
 </section>
 
 <style>
+.alt{--alt:#a78bfa}
+.alt-top{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px}
+.alt-st{background:var(--s1);border:1px solid var(--line);border-radius:16px;padding:24px}
+.alt-st .k{font-size:13px;color:var(--mut)}
+.alt-st .v{font-family:Sora,sans-serif;font-size:clamp(30px,4.6vw,46px);font-weight:700;letter-spacing:-.03em;line-height:1.05;margin-top:6px}
+.alt-st p{color:#c3cad6;margin:12px 0 0}
+.alt-f{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.alt-f div{background:var(--bg);padding:16px 18px}
+.alt-f b{display:block;font-family:Sora,sans-serif;font-size:22px;font-weight:600}
+.alt-f span{font-size:13px;color:var(--mut)}
+.alt-chart{position:relative;margin-top:16px;background:var(--s1);border:1px solid var(--line);border-radius:16px;padding:8px;min-height:340px}
+.alt-chart svg{display:block;width:100%}
+.alt-chart text{fill:var(--mut);font-size:12px;font-family:Inter,sans-serif}
+.alt-chart .grid line{stroke:var(--line)}.alt-chart .domain,.alt-chart .tick line{stroke:var(--line)}
+.alt-rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:16px;margin-top:24px}
+.alt-rules .step h3{font-size:19px}
+@media(max-width:860px){.alt-top{grid-template-columns:1fr}}
+</style>
+<section class="sec alt" id="altseason">
+  <div class="w">
+    <h2>Altcoin season</h2>
+    <p class="lead">Altcoins have only beaten Bitcoin in a short stretch of each bull market. This signal tracks Bitcoin's dominance against the largest altcoins to show when the extra risk has paid off — and when to stay in BTC.</p>
+    <div class="alt-top">
+      <div class="alt-st"><div class="k">Altseason signal · <span id="a-wk">—</span></div><div class="v" id="a-sig">…</div><p id="a-txt">Loading dominance data.</p></div>
+      <div class="alt-f num">
+        <div><b id="a-d">—</b><span>BTC dominance vs top altcoins</span></div>
+        <div><b id="a-ma">—</b><span>20-week average</span></div>
+        <div><b id="a-w1" style="font-size:18px">—</b><span id="a-w1l">Altseason window opens</span></div>
+        <div><b id="a-w2" style="font-size:18px">—</b><span>Window closes</span></div>
+      </div>
+    </div>
+    <div class="legend" style="margin-top:16px"><span><i style="background:var(--alt)"></i>BTC dominance</span><span><i style="background:var(--hold)"></i>20-week average</span><span><i style="background:rgba(167,139,250,.25)"></i>Altseason window</span><span><i style="background:var(--buy)"></i>Signal on</span></div>
+    <div class="alt-chart" id="a-chart"></div>
+    <div class="alt-rules">
+      <div class="step"><div class="n">01 · Timing</div><h3>Only in the window</h3><p>From 6 months after a halving to about 18 months after it, just before the expected Bitcoin top. Outside it, altcoins have lost value against BTC in every cycle.</p></div>
+      <div class="step"><div class="n">02 · Trigger</div><h3>Dominance turning down</h3><p>Inside the window, the signal is on while Bitcoin's share is below its 20-week average: money is rotating into altcoins. When the share climbs back above it, return to BTC.</p></div>
+      <div class="step"><div class="n">03 · Exit</div><h3>Out before the top</h3><p>When the window closes, rotate back to Bitcoin whatever dominance does. Altcoins usually fall harder than BTC once the cycle turns.</p></div>
+    </div>
+    <div class="scroll"><table>
+      <thead><tr><th>Cycle</th><th>Signal, large-alt basket</th><th>Signal, ETH only</th><th>Holding altcoins all cycle</th></tr></thead>
+      <tbody>
+        <tr><td>2016–2018</td><td class="c-buy">6.86×</td><td>6.24×</td><td>6.08×</td></tr>
+        <tr><td>2020–2022</td><td class="c-buy">1.52×</td><td>1.53×</td><td>2.16×</td></tr>
+        <tr><td>2024–2026</td><td class="c-buy">1.15×</td><td>1.20×</td><td class="c-sell">0.75×</td></tr>
+      </tbody>
+    </table></div>
+    <p class="sim-note">Result of the altcoin part of a portfolio, measured in Bitcoin: 1.52× means 52% more BTC than if it had stayed in Bitcoin. The signal beat Bitcoin in every cycle and avoided the bear-market losses, though holding altcoins all cycle did better in 2020–2022. Rules chosen on one or two cycles also beat Bitcoin on the others. Inside the window, altcoins still fell as much as 55% against BTC at the worst point, so size this part with care. The basket uses today's large altcoins, which flatters older cycles because it leaves out coins that later collapsed. Stablecoins are excluded from dominance. Latest weeks: Binance prices with current supply.</p>
+  </div>
+</section>
+
+<style>
 .out{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
 .box{background:var(--s1);border:1px solid var(--line);border-radius:16px;padding:24px}
 .box .k{font-size:13px;color:var(--mut)}
@@ -487,6 +538,71 @@ function drawSim(){
   svg.append('g').selectAll('rect').data(a.trades).join('rect').attr('x',t=>x(P(t.d))-bw2/2).attr('width',bw2).attr('y',t=>H2-m.b-yb(t)).attr('height',t=>yb(t)).style('fill',t=>t.side==='buy'?'var(--buy)':'var(--sell)').style('opacity',.85);
   svg.append('path').datum(rows).attr('d',d3.line().x(r=>x(r.t)).y(r=>y(r.p))).style('fill','none').style('stroke','var(--btc)').style('stroke-width',2);
 }
+
+// ---------- altseason ----------
+const ALT_SYMS=['BTC','ETH','XRP','LTC','BCH','ADA','DOGE','SOL','BNB','TRX','LINK','DOT','XLM','ETC','AVAX','POL','UNI','ATOM'];
+let ALT=null;
+async function altLoad(){
+  const dom=await getJSON('../data/dominance.json');
+  const hist=ICC.weeklyLast(dom.start,dom.D);
+  const lastH=hist[hist.length-1].label;
+  let live=[];
+  try{
+    const start=Date.parse(ICC.addDays(lastH,-26*7)+'T00:00:00Z');
+    const res=await Promise.all(ALT_SYMS.map(async s=>{for(const host of ['https://data-api.binance.vision','https://api.binance.com']){try{const k=await getJSON(`${host}/api/v3/klines?symbol=${s}USDT&interval=1w&startTime=${start}&limit=1000`);if(Array.isArray(k)&&k.length)return [s,k]}catch(e){}}return [s,null]}));
+    const by=new Map();
+    for(const [s,k] of res){if(!k)continue;for(const c of k){const l=ICC.addDays(new Date(c[0]).toISOString().slice(0,10),6);if(!by.has(l))by.set(l,{});by.get(l)[s]=+c[4]}}
+    const labels=[...by.keys()].sort();
+    const use=ALT_SYMS.filter(s=>labels.every(l=>by.get(l)[s]>0));
+    if(use.includes('BTC')&&use.length>8){
+      for(const l of labels){const px=by.get(l);const b=px.BTC*ICC.ALT_SUPPLY.BTC;let a=0;for(const s of use)if(s!=='BTC')a+=px[s]*ICC.ALT_SUPPLY[s];live.push({label:l,D:b/(b+a)})}
+    }
+  }catch(e){live=[]}
+  let weeks=hist.map(w=>({label:w.label,d:w.d,D:w.D})),src='history';
+  if(live.length){
+    const hm=new Map(hist.map(w=>[w.label,w.D]));const ratios=live.filter(w=>hm.has(w.label)).map(w=>hm.get(w.label)/w.D).sort((a,b)=>a-b);
+    if(ratios.length>=4){const k=ratios[Math.floor(ratios.length/2)];
+      for(const w of live)if(w.label>lastH)weeks.push({label:w.label,d:w.label>todayUTC()?todayUTC():w.label,D:w.D*k});src='live'}
+  }
+  ALT={weeks,src};renderAlt();
+}
+function renderAlt(){
+  if(!ALT||!hv)return;
+  const S2=ICC.altSeries(ALT.weeks,hv.H),L=S2[S2.length-1];
+  const AW=ICC.altWindows(hv.H),cur=AW.find(a=>a.inici<=L.label&&L.label<=a.fi),next=AW.find(a=>a.inici>L.label);
+  const W2=cur||next;
+  const pct=(v)=>nf(1).format(100*v)+'%';
+  $('a-wk').textContent=(ALT.src==='live'?'live · ':'data to ')+fd(L.d);
+  const T={closed:['Closed','hold'],wait:['Window open · BTC leads','warn'],on:['Altseason: ON','buy']}[L.state];
+  $('a-sig').textContent=T[0];$('a-sig').className='v c-'+T[1];
+  $('a-txt').textContent=L.state==='closed'?`Stay in Bitcoin. Outside the window, altcoins have lost value against BTC in every past cycle. The next window opens ${fd(W2.inici)}.`
+    :L.state==='wait'?'Inside the altseason window, but Bitcoin dominance is above its 20-week average: Bitcoin is still leading. Wait for dominance to turn down.'
+    :`Bitcoin dominance is below its 20-week average inside the window: money is rotating into altcoins. Exit when this turns off, or by ${fd(W2.fi)} at the latest.`;
+  $('a-d').textContent=pct(L.D);$('a-ma').textContent=isFinite(L.ma)?pct(L.ma):'—';
+  $('a-d').className=L.D<L.ma?'c-buy':'';
+  $('a-w1l').textContent=cur?'Altseason window opened':'Altseason window opens';$('a-w1').textContent=fd(W2.inici);$('a-w2').textContent=fd(W2.fi);
+  // chart
+  const el=$('a-chart');el.replaceChildren();if(!window.d3)return;
+  const rows=S2.filter(r=>r.label>='2016-01-01').map(r=>({t:P(r.label),D:r.D,ma:r.ma,on:r.on}));
+  const x1=P(W2.fi)>rows[rows.length-1].t?new Date(Math.max(+P(W2.fi)+60*864e5,+rows[rows.length-1].t)):rows[rows.length-1].t;
+  const Wd=el.clientWidth-16||700,Hd=340,m={t:14,r:14,b:28,l:46};
+  const x=d3.scaleUtc([rows[0].t,x1],[m.l,Wd-m.r]);const y=d3.scaleLinear([0.3,0.92],[Hd-m.b,m.t]);
+  const svg=d3.select(el).append('svg').attr('viewBox',`0 0 ${Wd} ${Hd}`).attr('height',Hd).attr('role','img').attr('aria-label','Bitcoin dominance against the largest altcoins since 2016, with its 20-week average, altseason windows and weeks the signal was on');
+  for(const a of AW){const a0=P(a.inici),a1=P(a.fi);if(a1<rows[0].t||a0>x1)continue;svg.append('rect').attr('x',x(a0)).attr('y',m.t).attr('width',Math.max(1,x(a1>x1?x1:a1)-x(a0))).attr('height',Hd-m.b-m.t).style('fill','var(--alt)').style('opacity',.1)}
+  for(let i=0;i<rows.length;i++){const r=rows[i];if(!r.on)continue;const nx=i+1<rows.length?rows[i+1].t:new Date(+r.t+7*864e5);svg.append('rect').attr('x',x(r.t)).attr('y',Hd-m.b-8).attr('width',Math.max(1,x(nx)-x(r.t))).attr('height',8).style('fill','var(--buy)')}
+  const ty=[0.4,0.5,0.6,0.7,0.8,0.9];
+  svg.append('g').attr('class','grid').selectAll('line').data(ty).join('line').attr('x1',m.l).attr('x2',Wd-m.r).attr('y1',y).attr('y2',y);
+  svg.append('g').attr('transform',`translate(${m.l},0)`).call(d3.axisLeft(y).tickValues(ty).tickFormat(v=>Math.round(v*100)+'%')).call(g=>g.select('.domain').remove()).call(g=>g.selectAll('.tick line').remove());
+  svg.append('g').attr('transform',`translate(0,${Hd-m.b})`).call(d3.axisBottom(x).ticks(Math.max(3,Math.floor(Wd/90))).tickFormat(d3.utcFormat('%Y')));
+  svg.append('path').datum(rows.filter(r=>isFinite(r.ma))).attr('d',d3.line().x(r=>x(r.t)).y(r=>y(r.ma))).style('fill','none').style('stroke','var(--hold)').style('stroke-width',1.5).style('stroke-dasharray','5 4');
+  svg.append('path').datum(rows).attr('d',d3.line().x(r=>x(r.t)).y(r=>y(r.D))).style('fill','none').style('stroke','var(--alt)').style('stroke-width',2);
+  const tip=document.createElement('div');tip.className='tip';tip.hidden=true;el.append(tip);const bis=d3.bisector(r=>r.t).center;
+  svg.on('pointermove',ev=>{const [mx]=d3.pointer(ev);const r=rows[bis(rows,x.invert(mx))];if(!r||x.invert(mx)>rows[rows.length-1].t){tip.hidden=true;return}
+    tip.replaceChildren();const add=(s,b)=>{const e=document.createElement(b?'b':'div');e.textContent=s;tip.append(e)};
+    add('Week of '+d3.utcFormat('%b %-d, %Y')(r.t),1);add('Dominance '+pct(r.D));if(isFinite(r.ma))add('20-week avg '+pct(r.ma));add(r.on?'Signal: ON':'Signal: off');
+    tip.hidden=false;const px=x(r.t)+8,tw=tip.offsetWidth;tip.style.left=Math.max(0,px+14+tw>Wd?px-tw-14:px+14)+'px';tip.style.top='12px'})
+   .on('pointerleave',()=>{tip.hidden=true});
+}
 // ---------- cycle timeline ----------
 function drawCycle(){
   const W=R.windows,today=todayUTC();
@@ -553,7 +669,7 @@ function drawChart(){
     tip.hidden=false;const px=x(r.t)+8,tw=tip.offsetWidth;tip.style.left=Math.max(0,px+14+tw>W?px-tw-14:px+14)+'px';tip.style.top=Math.max(0,y(r.p)-70)+'px'})
    .on('pointerleave',()=>{tip.hidden=true;dot.style('display','none')});
 }
-new ResizeObserver(()=>{drawChart();if(R){drawCycle();drawSim()}}).observe($('chart-box'));
+new ResizeObserver(()=>{drawChart();if(R){drawCycle();drawSim();renderAlt()}}).observe($('chart-box'));
 
 $('share').addEventListener('click',()=>{
   if(!R)return;const L=R.last;
@@ -567,7 +683,7 @@ async function tick(){const sp=await spot();
   if(daily&&loadedFor!==todayUTC())daily=await loadDaily();
   recompute()}
 try{const s=localStorage.getItem('bcs-cap-usd');if(s)$('cap').value=s}catch(e){}
-(async()=>{try{hist=await getJSON('../data/historic.json');[daily,hv]=await Promise.all([loadDaily(),halvings()]);await tick();setInterval(tick,60000)}
+(async()=>{try{hist=await getJSON('../data/historic.json');[daily,hv]=await Promise.all([loadDaily(),halvings()]);await tick();setInterval(tick,60000);altLoad().catch(e=>{$('a-txt').textContent='Could not load dominance data right now.';console.error(e)})}
   catch(e){$('action').textContent='Could not load market data. Please try again in a few minutes.';console.error(e)}})();
 }
 </script>
