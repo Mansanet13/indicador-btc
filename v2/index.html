@@ -579,7 +579,7 @@ function renderAlt(){
     :L.state==='wait'?'Inside the altseason window, but Bitcoin dominance is above its 20-week average: Bitcoin is still leading. Wait for dominance to turn down.'
     :`Bitcoin dominance is below its 20-week average inside the window: money is rotating into altcoins. Exit when this turns off, or by ${fd(W2.fi)} at the latest.`;
   $('a-d').textContent=pct(L.D);$('a-ma').textContent=isFinite(L.ma)?pct(L.ma):'—';
-  $('a-d').className=L.D<L.ma?'c-buy':'';
+  $('a-d').className=L.on?'c-buy':'';
   $('a-w1l').textContent=cur?'Altseason window opened':'Altseason window opens';$('a-w1').textContent=fd(W2.inici);$('a-w2').textContent=fd(W2.fi);
   // chart
   const el=$('a-chart');el.replaceChildren();if(!window.d3)return;
